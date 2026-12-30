@@ -86,7 +86,7 @@ const suits=(a,t)=>stars(a.sk[ROOMS[t].skill])+(a.dream===t?' <b class="dj">Drea
 function gateView(){
   let h='';
   h=S.gate.map(g=>{
-    if(g.a){const a=g.a,first=!S.animals.length;return`<div class="row">${face(a.sp)}<div class="t">${who1(a)}<small>Dreams of the ${ROOMS[a.dream].name}. ${TRAITS[a.trait][0]}.</small><small class="hum">“${hum(a)}”</small></div>${btn(first?'Feed 2'+PIE:'Welcome!','feed',!first||S.food.pie>=2,'',g.id)}</div>`}
+    if(g.a){const a=g.a,first=!S.animals.length;return`<div class="row">${face(a.sp)}<div class="t">${who1(a)}<small>Dreams of the ${ROOMS[a.dream].name}. ${TRAITS[a.trait][0]}.</small><small class="hum">“${esc(waitLine(S,a))}”</small></div>${btn(first?'Feed 2'+PIE:'Welcome!','feed',!first||S.food.pie>=2,'',g.id)}</div>`}
     const G=GUESTS[g.kind];if(g.want){const have=S.dishes[g.want]>0;return`<div class="row">${face('',g.kind)}<div class="t">${G.name}<small>Craving ${low(RECIPES[g.want].name)}</small></div>${btn(have?'Serve it':'Not cooked yet','feed',have,'',g.id)}</div>`}
     return`<div class="row">${face('',g.kind)}<div class="t">${G.name}<small>${g.t>40?'Napping until there is food':'Hungry, will visit again'}</small></div>${btn('Feed '+G.eat+PIE,'feed',S.food.pie>=G.eat,'',g.id)}</div>`}).join('');
   return h||'<p class="sub">Nobody is waiting right now. Tap a room to look after it, or drag the picture to climb the tower.</p>';
@@ -121,7 +121,7 @@ function chatter(dt){
   if(talk.t>0||ui.open||guiding()||feedOpen||bookOpen||S.placing||ui.moving!=null||S.phase==='feast')return;
   const ids=Object.keys(heads).filter(k=>!(rideKey&&heads[k][1]>H*.72)&&heads[k][1]>24&&heads[k][1]<H-12);if(!ids.length){talk.t=3;return}
   const w=ids.filter(k=>waiting(+k)),id=+(w.length&&Math.random()<.6?pick(w):pick(ids)),out=waiting(id),a=out||byId(S,id);if(!a){talk.t=1;return}
-  const s=out?hum(a):minds[a.id]=think(S,a);b.innerHTML='<b>'+esc(a.name)+':</b> '+esc(s);b.dataset.id=a.id;b.tabIndex=0;b.classList.add('on');talk={id:a.id,t:4+s.length*.05};
+  const s=out?waitLine(S,a):minds[a.id]=think(S,a);b.innerHTML='<b>'+esc(a.name)+':</b> '+esc(s);b.dataset.id=a.id;b.tabIndex=0;b.classList.add('on');talk={id:a.id,t:4+s.length*.05};
 }
 function animalsView(){
   if(ui.who!=null){const a=byId(S,ui.who);if(a)return animalView(a);ui.who=null}
@@ -389,7 +389,7 @@ $('guideOk').addEventListener('click',()=>{wake();const g=guideNow(S);if(g)S.gui
 $('guideNo').addEventListener('click',()=>{wake();S.guide.off=1;save();drawGuide();badge();toast('You can turn the guide back on in the Menu.')});
 
 // ---------- run ----------
-function resize(){rideKey="";const b=$('stage').getBoundingClientRect();if(b.width<10||b.height<10)return;layout(b.width,b.height,Math.min(3,devicePixelRatio||1));if(S)place(S,0)}
+function resize(){rideKey="";const b=$('stage').getBoundingClientRect();if(b.width<10||b.height<10)return;layout(b.width,b.height,Math.min(3,devicePixelRatio||1));$('climb').style.right=Math.round(b.width-LAY.shaft*cv.clientWidth/W+6)+'px';if(S)place(S,0)}
 let then=0,saveT=0,uiT=0;
 function step(dt){if(!ui.open)for(let left=dt;left>0;left-=.05)tick(S,Math.min(.05,left));while(event.length)react(event.shift())}
 function frameLoop(now){

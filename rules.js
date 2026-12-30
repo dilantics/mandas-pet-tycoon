@@ -483,12 +483,21 @@ function goal(S){
   return'Earn hearts: '+heartsHere(S)+' of '+heartsNeeded(S)+'. Something big is coming closer.';
 }
 
+// ---------- what animals say while they wait to move in. {job} is the room they dream of ----------
+const WAITING=['lalala, i’m unemployed','I brought my own pillow.','Is this the line? I am good at lines.','My resume is mostly snacks.','I can start now. Or after lunch.','I heard there was pie. I ran.',
+  'I told everyone I already live here.','I practiced my wave all morning.','Do you validate parking?','My last job was sitting. I was excellent.','I have one suitcase. It is all blankets.','Pick me! I can count to four.',
+  'I am not lost. I am early.','I dressed up for this. Can you tell?','I would like one job, please.','I dream about the {job}. Every night.','Ask me about the {job}. Please ask me.','My references are all my mom.',
+  'I can hear the {job} from here.','I am very calm. This is my calm face.','I will work for snacks. And friends.','I knocked, but softly, to be polite.','I already picked my favorite window.','No rush. I have been humming.',
+  'My last job was napping. I was very good at it.','I brought my own spoon.','I practiced my handshake on a tree.','I have no experience and a lot of feelings.','I followed the smell. I regret nothing.','I wore my good fur for this.','My strengths are snacks. My weakness is also snacks.','Do I look employed yet? How about now?'];
+// Piper, and anyone who turns up during the guided start, always sings the first one, and so does 1 in 6 of the rest. Everybody else keeps a line of their own
+const waitLine=(S,a)=>a.sp==='piper'||S.guide&&!S.guide.off&&S.guide.n<GUIDE.length||a.id%6===0?WAITING[0]:WAITING[1+a.id*7%(WAITING.length-1)].replace('{job}',ROOMS[a.dream].name);
+
 // ---------- the guided start ----------
 // Each step knows when it is done, so doing things early or in another order never gets anyone stuck.
 // at = what to point to: buttons by data-act (the first one on screen wins), and a room or a coin in the picture
 const feedAt=[{act:'feed'},{act:'tab',arg:'gate'},{act:'close'}],lotFor=S=>[7,5,4,3,2,1,0].find(i=>!S.rooms[i].type)??-1;
 const GUIDE=[
-  {id:'meet',done:S=>S.animals.length>0,say:S=>S.gate.some(g=>g.a)?['Somebody hungry followed the smell of pie. Tap Feed to say hello.',feedAt]:['Welcome! This tower takes in animals who need a home. Somebody is on the way.']},
+  {id:'meet',done:S=>S.animals.length>0,say:S=>S.gate.some(g=>g.a)?['“'+WAITING[0]+'” Somebody hungry is singing at the gate. Tap Feed to say hello.',feedAt]:['Welcome! This tower takes in animals who need a home. Somebody is on the way.']},
   {id:'job',done:S=>S.animals.some(a=>roomOf(S,a.id)>=0),say:S=>{const a=S.animals[0];return['Everyone here gets a job. Give '+a.name+' one in the Pie Oven.',[{act:'place',arg:a.id},{act:'who',arg:a.id},{act:'tab',arg:'animals'},{act:'close'}]]}},
   {id:'cook',done:S=>!!S.cooking||Object.keys(S.made).length>0,say:S=>missing(S,'platter').length?['Next is your first dish. It needs 4 pies, and the Pie Oven is baking them now.']:['A new dish brings a new animal. Open the Kitchen and cook a pie platter.',[{act:'cook',arg:'platter'},{act:'tab',arg:'kitchen'},{act:'close'}]]},
   {id:'build',done:S=>builtN(S,0)>1,say:S=>{const c=buildCost(S,0),i=lotFor(S);return S.coins<c?['Save up '+c+' coins for a second room. Guests bring them, and tapping a coin makes it worth more.',null,{drop:1}]:['You can afford a second room. Tap the glowing lot, then pick what to build.',[{act:'build'}],{room:i}]}},
@@ -688,10 +697,6 @@ function thoughts(S,a){
 }
 function think(S,a){const[w,y]=thoughts(S,a);return pick(w.length&&(!y.length||Math.random()<.45)?w:y)}
 
-// what an animal says while it waits at the gate. Each keeps its own line, and about 1 in 4 sings the first one
-const JOBLESS=['lalala, i’m unemployed','I can start today. Or yesterday.','My last job was napping. I was very good at it.','I brought my own spoon.','Is this the line for jobs or the line for pie? Either is fine.','I practiced my handshake on a tree.','References? My mom says I am great.','I have no experience and a lot of feelings.','I will work for crumbs. Big crumbs.','I followed the smell. I regret nothing.','I wore my good fur for this.','My strengths are snacks. My weakness is also snacks.','I told everyone I already work here.','Do I look employed yet? How about now?'];
-function hum(a){let h=Math.imul(a.id+1,0x9E3779B1);h=Math.imul(h^h>>>15,0x85EBCA6B);h=(h^h>>>13)>>>0;return h%4?JOBLESS[1+(h>>>4)%(JOBLESS.length-1)]:JOBLESS[0]}
-
 // ---------- PawBook: what the tower is posting about ----------
 const FEED_MAX=40;
 const BOSS_POSTS={
@@ -823,4 +828,4 @@ async function openSave(code,now){
   try{let u=unb64(m[3]);if(m[1]==='z'){if(typeof DecompressionStream==='undefined')return'This browser is too old to read that code. Update it and try again.';u=await squash(u,DecompressionStream,'deflate-raw')}const d=JSON.parse(new TextDecoder().decode(u)),S=checkSave(d.S);if(S&&isFinite(d.at)&&d.at>0)return{S,at:Math.min(d.at,now)}}catch(e){}
   return'That code does not hold a tower this game can read.';
 }
-if(typeof module!=='undefined')module.exports={JOBLESS,hum,GUIDE,TIPS,guideNow,LIKES,KEEP,LIFT,floorH,newRide,liftTick,board,noRide,deliver,liftUp,hireOperator,PAGES,inBook,pageCount,pageGift,pagesDue,claimPage,takeGift,CHAT,RIDDLES,checkSave,packSave,openSave,sum,FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt,unlocked,newRoom,remodel,remodelCost,EARLY,couldBe,within,lacking,site,spent,goldTap,PACE,post,smallTalk,newsPost,catchUp,likePost,BOSS_POSTS,FEED_MAX,NAME_MAX,QUIPS,roomName,renameAnimal,renameRoom,thoughts,think,has,buildTime,upTime,cookTime};
+if(typeof module!=='undefined')module.exports={WAITING,waitLine,GUIDE,TIPS,guideNow,LIKES,KEEP,LIFT,floorH,newRide,liftTick,board,noRide,deliver,liftUp,hireOperator,PAGES,inBook,pageCount,pageGift,pagesDue,claimPage,takeGift,CHAT,RIDDLES,checkSave,packSave,openSave,sum,FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt,unlocked,newRoom,remodel,remodelCost,EARLY,couldBe,within,lacking,site,spent,goldTap,PACE,post,smallTalk,newsPost,catchUp,likePost,BOSS_POSTS,FEED_MAX,NAME_MAX,QUIPS,roomName,renameAnimal,renameRoom,thoughts,think,has,buildTime,upTime,cookTime};

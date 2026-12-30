@@ -147,8 +147,9 @@ test('the guided start: a new player who only does what it says finishes every s
   assert.equal(S.guide.n,R.GUIDE.length);assert.ok(t*.1<150,'took '+t*.1+' s');assert.deepEqual(seen.slice(0,4),['meet','job','cook','build']);
   R.event.length=0;const old=tower(0);delete old.guide;assert.equal(R.guideNow(R.upgradeSave(old)),null);const bad=R.newGame();bad.guide={n:'x'};assert.equal(R.upgradeSave(bad).guide.n,0);
 });
-test('animals at the gate: each keeps its own line, every line turns up, and about 1 in 4 sings the first one',()=>{
-  const n={};for(let id=1;id<=4000;id++){const s=R.hum({id});assert.equal(R.hum({id}),s);n[s]=(n[s]||0)+1}
-  assert.equal(new Set(R.JOBLESS).size,R.JOBLESS.length);for(const s of R.JOBLESS){assert.ok(n[s]>100,s);assert.ok(!/[<>&]/.test(s))}
-  const part=n[R.JOBLESS[0]]/4000;assert.ok(part>.2&&part<.3,'sang '+part);
+test('animals at the gate have different lines, and everybody keeps their own',()=>{
+  const S=tower(2),seen=new Set();let last='';S.guide.off=1;
+  for(let id=1;id<=400;id++){const a=R.born(S,'giraffe');a.id=id;a.dream='garden';const t=R.waitLine(S,a);assert.equal(R.waitLine(S,a),t);assert.notEqual(t,last);assert.ok(!/[{}]|undefined/.test(t));seen.add(last=t)}
+  assert.equal(seen.size,R.WAITING.length);
+  const p=R.born(S,'piper'),N=R.newGame(),d=R.born(N,'dex');for(let id=1;id<30;id++){p.id=d.id=id;assert.equal(R.waitLine(S,p),'lalala, i’m unemployed');assert.equal(R.waitLine(N,d),'lalala, i’m unemployed')}
 });
