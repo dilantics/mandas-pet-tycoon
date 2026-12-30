@@ -157,6 +157,9 @@ function drawBossRoom(S,n,ui){
   if(S.time-(S.bossPet[n]??-99)<4)for(let i=0;i<3;i++)heart(x+w/2-10+i*8,q.y+14-Math.floor(blink*4+i)%3,'#ff8fc0');
   if(ui.sel===-10-n)frame(q,'#ffd84a');
 }
+// a name you typed, cut to fit over the door: whole words if possible
+const sign=(t,n)=>{t=Array.from(t.toUpperCase());if(t.length<=n)return t.join('');const cut=t.slice(0,n+1).lastIndexOf(' ');return t.slice(0,cut>2?cut:n).join('').trim()};
+let heads={}; // where each working animal's head is right now, for the speech bubble
 function drawRoom(S,i,ui){
   const q=LAY.rooms[i],r=S.rooms[i],fy=q.y+q.h,t=S.time+i*.37;
   if(!ready(r)){
@@ -167,10 +170,10 @@ function drawRoom(S,i,ui){
     if(ui.sel===i)frame(q,'#ffd84a');return}
   const j=jobAt(S,i),R=ROOMS[r.type],team=crew(S,i);
   box(q.x,q.y,q.w,q.h,PAINT[r.type]);c.fillStyle='rgba(0,0,0,.13)';for(let x=9;x<q.w;x+=12)c.fillRect(q.x+x,q.y,1,q.h);c.fillStyle='rgba(0,0,0,.22)';c.fillRect(q.x,q.y,q.w,10);
-  txt(R.sign||R.name.toUpperCase(),q.x+3,q.y+1,'#fff4dc');
+  txt(r.name?sign(r.name,Math.floor((q.w-12)/8)):R.sign||R.name.toUpperCase(),q.x+3,q.y+1,r.name?'#ffe9a0':'#fff4dc');
   const busy=team.some(a=>!tired(a))&&(!!j||S.phase==='cook');
   props(r.type==='copy'&&j?j:r.type,q.x+q.w-27,fy,t,{full:Math.ceil((S.food.honey||0)/capOf(S,'honey')*6)},busy);
-  team.forEach((a,n)=>{const zz=tired(a),go=busy&&!zz,tt=t+n*1.7,bob=go?Math.floor(tt*4)%2:0,ax=q.x+4+n*18+(go?Math.round(Math.sin(tt*1.3)*2):0),ay=fy-SPR[a.sp].r.length-bob+1;
+  team.forEach((a,n)=>{const zz=tired(a),go=busy&&!zz,tt=t+n*1.7,bob=go?Math.floor(tt*4)%2:0,ax=q.x+4+n*18+(go?Math.round(Math.sin(tt*1.3)*2):0),ay=fy-SPR[a.sp].r.length-bob+1;heads[a.id]=[ax+8,ay];
     sprite(a.sp,ax,ay);
     if(a.dream===r.type&&!zz&&Math.floor(tt*.5)%3===0)heart(ax+6,ay-7-Math.floor(tt*3)%2,'#ff8fc0');
     if(zz)txt('z',ax+9,Math.round(ay-5-(tt*.7%1)*3),'#d8e8ff')});
@@ -210,7 +213,7 @@ function drawAll(S,ui,dt){
   {const k=lookOf(S.bosses)[2];box(L.x-4,L.top-7,L.bw+8,5,k);box(L.x,L.top-10,L.bw,3,k);c.fillStyle='rgba(255,255,255,.16)';c.fillRect(L.x,L.top-10,L.bw,3)}
   // lift shaft
   box(L.shaft,L.top,15,g-L.top,'#1c1626');for(let y=L.top+3+Math.max(0,Math.floor(-L.top/6))*6;y<Math.min(g,H);y+=6)box(L.shaft+7,y,1,3,'#4a4060');
-  L.rooms.forEach((q,i)=>{if(inView(q))drawRoom(S,i,ui)});L.boss.forEach((q,n)=>{if(inView(q))drawBossRoom(S,n,ui)});
+  heads={};L.rooms.forEach((q,i)=>{if(inView(q))drawRoom(S,i,ui)});L.boss.forEach((q,n)=>{if(inView(q))drawBossRoom(S,n,ui)});
   const plank=(y,n)=>{if(y<-4||y>H)return;const k=lookOf(n);box(L.x,y,L.shaft-L.x,4,k[0]);box(L.x,y+3,L.shaft-L.x,1,'#33241c');for(let x=L.x+2;x<L.shaft-6;x+=12)box(x,y,5,1,k[1])};
   for(let i=0;i<L.rooms.length;i+=2){const y=L.rooms[i].y+L.fh-4;plank(y,i>>3);if(S.decor.flowers&&y>-9&&y<H+9){box(L.x-5,y-4,5,4,'#7c5a36');box(L.x-5,y-7,2,3,'#ff6a90');box(L.x-2,y-6,2,2,'#ffd84a')}}
   L.boss.forEach((q,n)=>plank(q.y+q.h,n));

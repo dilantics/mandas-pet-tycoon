@@ -402,11 +402,123 @@ function goal(S){
   if(!S.cooking&&fresh.some(k=>!missing(S,k).length))return'Cook a new recipe to attract a new animal.';
   if(!w&&unbuilt(S).length&&S.coins>=buildCost(S))return S.bosses?'Build a room in '+placeName(S.bosses)+'.':'Build a room to get a new ingredient.';
   if(fresh.length)return'Gather ingredients for '+RECIPES[fresh[0]].name.toLowerCase()+'.';
-  if(w)return'Building the '+ROOMS[w.type].name+'. It carries on while you are away.';
+  if(w)return'Building the '+roomName(w)+'. It carries on while you are away.';
   if(unbuilt(S).length)return'Earn '+buildCost(S)+' coins for the next room.';
   {const q=BOOK.filter(k=>!canLearn(S,k,m)&&within(S,k)).map(k=>lacking(S,k,m)).find(Boolean);if(q)return q}
   return'Earn hearts: '+heartsHere(S)+' of '+heartsNeeded(S)+'. Something big is coming closer.';
 }
+
+// ---------- names ----------
+const NAME_MAX=14;
+const tidy=t=>Array.from(String(t).replace(/\s+/g,' ').trim()).slice(0,NAME_MAX).join('').trim();
+const roomName=r=>r.name||ROOMS[r.type].name;
+// an empty name gives the usual one back
+function renameAnimal(S,id,t){const a=byId(S,id);if(!a)return'';a.name=tidy(t)||SPECIES[a.sp][0];return true}
+function renameRoom(S,i,t){const r=S.rooms[i];if(!r||!r.type)return'';const n=tidy(t);if(n&&n!==ROOMS[r.type].name)r.name=n;else delete r.name;return true}
+
+// ---------- what the animals are thinking. Some of it is a hint, the rest is just them ----------
+const QUIPS={
+  piper:["Everything smells like pie. I have never been happier.", "I barked at the oven. It started it."],
+  pipaw:["Grandpa rules: naps first, pies second.", "I have been baking since before you were a puppy."],
+  fox:["I did not eat the missing pie. It was already missing.", "I have a plan. It is mostly pie."],
+  raccoon:["I washed my hands twice. And the pie.", "One person's trash is my lunch."],
+  crab:["I walked to work sideways again. Still on time.", "Free hugs. Careful, though."],
+  macpeng:["I am dressed for a party and nobody has invited me.", "Slid down the hall. Would do it again."],
+  orangutan:["I can stir four bowls at once. Watch.", "Long arms, short breaks."],
+  pelican:["Yes, I am saving that for later. In my mouth.", "I can fit nine pies in here. We checked."],
+  phoenix:["The oven asked me for advice today.", "I sneezed and toasted the bread. You are welcome."],
+  dex:["I can hear the ground from here.", "I buried something important. I forget what."],
+  hedgehog:["I give very careful hugs.", "A leaf is stuck on me. I think it suits me."],
+  armadillo:["Rolled to work. Did not stop in time.", "If it gets scary I simply become a ball."],
+  wolf:["I only howl on my lunch break.", "Everyone thinks I am tough. I cried at the song."],
+  dungbeetle:["I pushed something very big today. Ask me about it.", "Round things are the best things."],
+  scorpion:["I wave with my tail. People keep leaving.", "I am sweet once you get to know me."],
+  anglerfish:["I brought my own light.", "It is so bright up here. Who turned on the sky?"],
+  shrimp:["I can see twelve kinds of colors. This wall is two of them.", "I punched a rock. The rock lost."],
+  slug:["I left home on Monday. I am nearly at work.", "Do not rush me. This is me rushing."],
+  chicken:["I crossed the hall. Do not ask why.", "I laid an egg and nobody clapped."],
+  rooster:["I woke everyone up. You are welcome.", "I practiced my morning song. All night."],
+  goose:["I honked at a guest. They deserved it.", "This hallway is mine now."],
+  mamaduck:["Everyone stay in a line, please.", "Have you eaten? You look like you have not eaten."],
+  seaturtle:["I am 90 and this is my first job.", "Slow and steady wins the pie."],
+  pigeon:["I found a crumb. Best day ever.", "I know this city. This is not a city. I still know it."],
+  kangaroo:["I keep my lunch in my pocket. And my hat.", "Took the stairs. All of them. At once."],
+  bearcub:["I am not sleepy. You are sleepy.", "I got honey on the ceiling. Do not look up."],
+  owl:["Who? No, really, who took my pencil?", "I read the whole recipe book. Twice."],
+  beaver:["I fixed the shelf. Then I ate it.", "This wall could use more wood. So could that one."],
+  woodpecker:["Knock knock. No, really, I love knocking.", "I have a headache and no regrets."],
+  rhino:["I moved the piano. We did not need it moved.", "Small, but have you seen my horn?"],
+  gorilla:["I am very gentle. I only broke two chairs.", "I picked you a flower. It was a tree."],
+  mantis:["I stand like this because it looks wise.", "Every nail is a small meditation."],
+  hammerhead:["Yes, I have heard the joke. I AM the hammer.", "I can see both ends of the hall at once."],
+  swordfish:["Opened a letter today. Then a door.", "Please stop handing me fruit to slice."],
+  goat:["The blueprints were delicious.", "I stood on the roof. It was right there."],
+  tiger:["Told a joke. Everyone laughed very fast.", "I am practicing my indoor roar."],
+  hive:["We took a vote. We love it here.", "Buzz means yes. Buzz also means no."],
+  hummingbird:["I had six breakfasts and it is only nine.", "SorryIcannotstoptotalk."],
+  caterpillar:["Big plans. I am going to change completely.", "I bought forty shoes. Two were the wrong size."],
+  dragonfly:["I am not a dragon. I checked.", "I flew backwards by accident and everyone cheered."],
+  frog:["I sat very still for an hour. Great meeting.", "There is a fly in here. Leave it to me."],
+  axolotl:["I am always smiling. It is just my face. But also yes.", "I stubbed my toe. I will grow another."],
+  pufferfish:["I am calm. I am calm. I am NOT calm.", "I held my breath in the lift and got stuck."],
+  cobra:["I bought a scarf. It is all scarf.", "I am only hissing the tune."],
+  elephant:["I remember everyone's birthday. Everyone's.", "I sneezed. Sorry about the window."],
+  snail:["I live at work. I also live at home.", "Somebody passed me on the stairs. A plant, I think."],
+  spitllama:["I only spit when I am excited. I am often excited.", "My hair took no time at all."],
+  porcupine:["I lost a needle in the carrots. Chew slowly.", "I popped the birthday balloon. Again."],
+  redsquirrel:["I hid 300 nuts and remember four of them.", "Is anyone using that acorn?"],
+  archerfish:["I watered the plants from across the room.", "I got the bug. And the lamp."],
+  squid:["I wrote a letter. I am the pen.", "Oops. Ink."],
+  penguin:["I waddled 40 floors in my dreams.", "I brought you a pebble. It is a very good pebble."],
+  otter:["I have a favorite rock. Want to meet it?", "I held hands with my roommate so we would not float off."],
+  goldfish:["What a nice castle. What a nice castle!", "I had something to tell you. It is gone now."],
+  dolphin:["I did a flip. Nobody was looking. I did it again.", "I know a joke, but it is very high-pitched."],
+  songbird:["I have a song stuck in my head. I put it there.", "La la la. That one is about soup."],
+  peacock:["I am not showing off. This is my resting tail.", "I took one look in the mirror. It took an hour."],
+  toucan:["My nose got here before I did.", "I can taste all the colors on my beak."],
+  falcon:["I arrived before I left.", "I spotted a crumb from three floors up."],
+  jellyfish:["I went with the flow. The flow went to the lift.", "No bones, no worries."],
+  eel:["I shook hands with the new worker. Oops.", "I fixed the light. I was the light."],
+  bat:["I read the sign upside down. It makes more sense.", "Good evening. Is it still evening?"],
+  goldeagle:["The view from here is acceptable.", "The boss and I are cousins. We do not discuss it."],
+  orca:["I took a bath and now the hall has a bath.", "I am wearing black and white. It goes with everything."],
+  mrfreeze:["Is it hot in here, or is it everyone but me?", "I left my snack out and it is still frozen."],
+  parrot:["Is it hot in here? Is it hot in here?", "I never repeat gossip. I never repeat gossip."],
+  chameleon:["I have been in this room for an hour. Nobody noticed.", "I tried plaid today. I need to lie down."],
+  octopus:["I gave eight high fives. It was one person.", "I would help, but my hands are full. Six of them."],
+  glassfrog:["You can see what I had for lunch. It was good.", "I have nothing to hide. Really."],
+  luckycat:["I waved at everyone today. Everyone.", "Found a coin. Then another. It just happens."],
+  hermit:["I moved house this morning. Same address.", "Knock before you lift my roof."],
+  cat:["I pushed a cup off the table. It had to be done.", "I sat on the plans. They are my plans now."]
+};
+// everything this animal might say right now: [things it wants or notices], [things it would say any day]
+function thoughts(S,a){
+  const i=roomOf(S,a.id),r=i>=0&&S.rooms[i],mate=r&&crew(S,i).find(o=>o!==a),D=ROOMS[a.dream].name,want=[],any=QUIPS[a.sp].slice();
+  const free=S.rooms.some(o=>ready(o)&&o.type===a.dream&&o.w.length<2),exists=has(S,a.dream),best=Object.keys(a.sk).sort((x,y)=>a.sk[y]-a.sk[x])[0];
+  if(!r)want.push(free?'Is there a spot free in the '+D+'? Asking for me.':exists?'I keep dreaming about the '+D+'.':'Someone should build a '+D+'. Just saying.');
+  else{
+    const here=roomName(r).replace(/^the /i,'');
+    if(tired(a))return[['Five more minutes...','Is it nap o’clock yet?','I am just resting my eyes. Pet me if it is urgent.'],[]];
+    if(r.type===a.dream)any.push('I get paid for this? I would do it for free.','The '+here+' is everything I dreamed of.');
+    else want.push(exists?'The '+here+' is nice. The '+D+' is nicer.':'One day there will be a '+D+' here, and I will be ready.');
+    if(a.sk[ROOMS[r.type].skill]<2)want.push('I have no idea what I am doing, and it shows.','I am better at '+SKILLS[best].toLowerCase()+', you know.');
+    if(a.trait==='loner')mate?want.push(mate.name+' breathes so loudly.','I do my best work alone.'):any.push('Nobody here but me. Perfect.');
+    if(a.trait==='social')mate?any.push(mate.name+' and I have a secret handshake now.'):want.push('It is quiet in here. Too quiet.');
+    if(a.trait==='messy'&&mate)want.push(mate.name+' says I am messy. I say creative.');
+    if(mate&&mate.trait==='messy')want.push('I found '+mate.name+'’s lunch in my hat.');
+    if(r.type==='garden'&&nextDoor(S,i,'dig'))want.push('Who keeps digging up my carrots?');
+    if(r.type==='stage'&&nextDoor(S,i,'shop'))want.push('I cannot hear myself sing over all that hammering.');
+    if(nextDoor(S,i,'stage')&&r.type!=='stage')any.push('I love the music next door.');
+    if(inSpot(S,i))any.push('Best spot in the building.');else want.push('This room would be happier '+ROOMS[r.type].spot+'.');
+    const f=ROOMS[r.type].makes;if(f&&f!=='pie'&&(S.food[f]||0)>=capOf(S,f))want.push('The '+FOODS[f].toLowerCase()+' shelf is full. Can somebody cook something?');
+  }
+  if(a.trait==='lucky')any.push('I found a coin in my shoe. I do not wear shoes.');if(a.trait==='cuddly')any.push('I could use a cuddle. No reason.');if(a.trait==='lively')any.push('I ran up the stairs. Twice. For fun.');
+  if(S.phase==='eagle'){const l=orderLeft(S);want.push('There is a '+bossAt(S.bosses).name+' on the roof. Is nobody else worried?');if(l.length)want.push('The boss wants '+RECIPES[l[0]].name.toLowerCase()+'. I would share mine, but no.')}
+  const dish=BOOK.find(k=>RECIPES[k].loves.includes(a.sp));if(dish)any.push('I would go anywhere for '+RECIPES[dish].name.toLowerCase()+'.');
+  if(S.bosses)any.push('The '+bossAt(S.bosses-1).name+' waved at me in the lift.');
+  return[want,any];
+}
+function think(S,a){const[w,y]=thoughts(S,a);return pick(w.length&&(!y.length||Math.random()<.45)?w:y)}
 
 // ---------- saves from the first version still load ----------
 function upgradeSave(O){
@@ -419,4 +531,4 @@ function upgradeSave(O){
   let paid=O.rooms.filter(r=>r.built&&!r.who).length-(O.rooms.some(r=>r.who==='piper')?0:1);if(paid>0)S.coins+=paid*100; // rooms that stood empty are paid back
   return S;
 }
-if(typeof module!=='undefined')module.exports={FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt,unlocked,newRoom,remodel,remodelCost,EARLY,couldBe,within,lacking,site,spent,goldTap,PACE,buildTime,upTime,cookTime};
+if(typeof module!=='undefined')module.exports={FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt,unlocked,newRoom,remodel,remodelCost,EARLY,couldBe,within,lacking,site,spent,goldTap,PACE,NAME_MAX,QUIPS,roomName,renameAnimal,renameRoom,thoughts,think,has,buildTime,upTime,cookTime};

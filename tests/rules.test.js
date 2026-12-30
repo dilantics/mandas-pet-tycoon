@@ -70,3 +70,14 @@ test('long jobs: tapping helps up to a point, golden guests help more, time away
   const s=w.s;S.visitors.push({id:9999,kind:'bunny',gold:1,to:0,s:'stay',t:0});assert.equal(R.goldTap(S,9999),true);assert.ok(w.s<s);assert.notEqual(R.goldTap(S,9999),true);
   R.awayPay(S,86400);run(S,1);assert.ok(R.ready(S.rooms[15]));
 });
+test('animals and rooms can be renamed, and an empty name gives the usual one back',()=>{
+  const S=tower(1),a=S.animals[0];R.renameAnimal(S,a.id,'  Sir   Barks a Lot the Third ');assert.equal(a.name,'Sir Barks a Lo');R.renameAnimal(S,a.id,'   ');assert.equal(a.name,R.SPECIES[a.sp][0]);
+  R.renameRoom(S,8,'Snack Lab');assert.equal(R.roomName(S.rooms[8]),'Snack Lab');R.swap(S,8,9);assert.equal(R.roomName(S.rooms[9]),'Snack Lab');R.renameRoom(S,9,'');assert.equal(R.roomName(S.rooms[9]),R.ROOMS[S.rooms[9].type].name);assert.ok(!('name'in S.rooms[9]));
+});
+test('every animal has something sensible to say, wherever it is',()=>{
+  for(const phase of['play','eagle'])for(const sp in R.SPECIES)for(const trait in R.TRAITS)for(const where of['room','alone','meadow','tired']){
+    const S=tower(1);S.phase=phase;const a=R.born(S,sp);a.trait=trait;S.animals.push(a);
+    if(where!=='meadow')S.rooms[9].w=where==='room'?[a.id,S.rooms[9].w[0]]:[a.id];if(where==='tired')a.energy=5;
+    const[w,y]=R.thoughts(S,a);assert.ok(w.length+y.length>1);for(const t of[...w,...y])assert.ok(t.length<=100&&!/undefined|null|NaN|\[/.test(t),t);
+  }
+});
