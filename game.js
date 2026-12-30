@@ -51,7 +51,7 @@ function react(e){
     case'dream':sfx('reward');toast(a.name+' got their dream job! +8 hearts');break;
     case'soldout':if(near)float(e.i,'OUT OF '+FOODS[e.f].toUpperCase().split(' ').pop(),'sad');break;
     case'rider':sfx('reward',.15);break;
-    case'ride':{const spot=e.how==='spot',who=GUESTS[e.kind].name,c=e.c?' +'+big(e.c)+' coins':'';sfx(spot?'reward':'feed',.35);if(near)for(let n=0;n<3;n++)float(e.i,'','heart',n*7-7);
+    case'ride':{S.guide.seen.ride=1;const spot=e.how==='spot',who=GUESTS[e.kind].name,c=e.c?' +'+big(e.c)+' coins':'';sfx(spot?'reward':'feed',.35);if(near)for(let n=0;n<3;n++)float(e.i,'','heart',n*7-7);
       const m={guest:'Thanks for the ride!'+c,critic:e.note==='good'?'The food critic loved the staff!'+c:'The food critic wanted two well-suited workers.'+c,builder:'The builder got to work. That job will be done sooner!',delivery:'Delivered! The '+low(FOODS[e.f]||'')+' shelf is full.',spender:e.note?'The big spender bought '+e.note+' '+low(FOODS[e.f]||'')+'!'+c:'Nothing left to buy up here.'+c,baby:'The little '+who.toLowerCase()+' found '+((byId(S,e.mum)||{}).name||'a friend')+'! +'+e.h+' hearts',hire:(e.rider?e.rider.name:'')+' loved the tour and is waiting at the gate!'}[e.who];toast((spot?'Perfect stop! ':'')+m);break}
     case'page':sfx('finale',.3);toast('Page complete! +'+big(e.coins)+' coins and +'+e.hearts+' hearts');break;
     case'gold':sfx('reward');toast(e.k==='build'?'The golden guest pushed the building work along!':e.k==='cook'?'The golden guest helped in the kitchen!':'The golden guest left '+e.c.toLocaleString('en-US')+' coins!');break;
@@ -118,7 +118,7 @@ function chatter(dt){
     if(off){b.classList.remove('on');b.tabIndex=-1;talk={id:0,t:9+Math.random()*8};return}
     const r=cv.getBoundingClientRect(),st=$('stage').getBoundingClientRect(),w=b.offsetWidth,x=p[0]/W*r.width,y=(p[1]-3)/H*r.height,l=Math.max(6,Math.min(st.width-w-6,x-w/2)),under=y-b.offsetHeight<4;
     b.style.transform=`translate(${Math.round(l)}px,${Math.round(under?y+22/H*r.height:y-b.offsetHeight-6)}px)`;b.style.setProperty('--tip',Math.round(x-l)+'px');b.classList.toggle('under',under);return}
-  if(talk.t>0||ui.open||feedOpen||bookOpen||S.placing||ui.moving!=null||S.phase==='feast')return;
+  if(talk.t>0||ui.open||guiding()||feedOpen||bookOpen||S.placing||ui.moving!=null||S.phase==='feast')return;
   const ids=Object.keys(heads).filter(k=>!(rideKey&&heads[k][1]>H*.72)&&heads[k][1]>24&&heads[k][1]<H-12);if(!ids.length){talk.t=3;return}
   const w=ids.filter(k=>waiting(+k)),id=+(w.length&&Math.random()<.6?pick(w):pick(ids)),out=waiting(id),a=out||byId(S,id);if(!a){talk.t=1;return}
   const s=out?JOBLESS:minds[a.id]=think(S,a);b.innerHTML='<b>'+esc(a.name)+':</b> '+esc(s);b.dataset.id=a.id;b.tabIndex=0;b.classList.add('on');talk={id:a.id,t:4+s.length*.05};
@@ -330,7 +330,7 @@ function drawFeed(){
   $('posts').querySelectorAll('canvas').forEach(e=>iconCanvas(e,e.dataset.who,e.dataset.kind));
 }
 function openFeed(on){feedOpen=on;$('feed').hidden=!on;S.unread=0;feedKey='';if(on){drawFeed();$('posts').scrollTop=0;$('feedX').focus()}else $('pawBtn').focus();badge()}
-function badge(){const n=S.unread||0;$('pawN').textContent=n>9?'9+':n;$('pawN').hidden=!n;$('pawBtn').hidden=!S.animals.length;const d=pagesDue(S).length;$('bookN').textContent=d;$('bookN').hidden=!d;$('bookBtn').hidden=!S.animals.length;$('bookBtn').setAttribute('aria-label','Scrapbook'+(d?', '+d+' finished pages to collect':''));$('pawBtn').setAttribute('aria-label','PawBook'+(n?', '+n+' new posts':''))}
+function badge(){const n=S.unread||0;$('pawN').textContent=n>9?'9+':n;$('pawN').hidden=!n;const early=!S.animals.length||guiding();$('pawBtn').hidden=early;const d=pagesDue(S).length;$('bookN').textContent=d;$('bookN').hidden=!d;$('bookBtn').hidden=early;$('bookBtn').setAttribute('aria-label','Scrapbook'+(d?', '+d+' finished pages to collect':''));$('pawBtn').setAttribute('aria-label','PawBook'+(n?', '+n+' new posts':''))}
 $('pawBtn').addEventListener('click',()=>{wake();openFeed(true)});$('feedX').addEventListener('click',()=>openFeed(false));
 $('feed').addEventListener('click',e=>{const q=e.target.closest('[data-gift]');if(q){wake();const c=takeGift(S,+q.dataset.gift);if(c){sfx('coin');toast('+'+big(c)+' coins');drawFeed();$('feedX').focus({preventScroll:true})}return}const b=e.target.closest('[data-like]');if(b){wake();if(likePost(S,+b.dataset.like)===true){sfx('swap',.25);drawFeed();const n=$('posts').querySelector(`[data-like="${b.dataset.like}"]`);if(n)n.focus({preventScroll:true})}}else if(e.target===$('feed'))openFeed(false)});
 
@@ -346,7 +346,7 @@ function askName(kind,id){
 function saveName(kind,id){const v=$('nameIn').value;if(kind==='animal'){const a=byId(S,id),was=a.name;renameAnimal(S,id,v);if(a.name!==was)newsPost(S,{type:'named',a})}else renameRoom(S,id,v);closeModal();sfx('swap',.3);save();render(true)}
 function closeModal(){ui.open=false;$('modal').hidden=true;if(back&&back.focus)back.focus()}
 $('modal').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;wake();const m=b.dataset.m;
-  if(m==='close')closeModal();if(m==='sound'){setQuiet(!quiet);menu()}if(m==='song'){clearTimeout(music.wait);music.next().catch(()=>{});menu()}if(m==='ask')modal('Start over?','<p>This empties the building and begins again from the first day.</p>',[['Keep my sanctuary','close'],['Start over','reset','alt']]);
+  if(m==='close')closeModal();if(m==='sound'){setQuiet(!quiet);menu()}if(m==='song'){clearTimeout(music.wait);music.next().catch(()=>{});menu()}if(m==='guide'){S.guide.off=S.guide.off?0:1;if(!S.guide.off)S.guide.seen=S.animals.length>1?{coin:1}:{};save();menu();badge()}if(m==='ask')modal('Start over?','<p>This empties the building and begins again from the first day.</p>',[['Keep my sanctuary','close'],['Start over','reset','alt']]);
   if(m==='code')codeWindow();if(m==='copy')copyCode();if(m==='paste')pasteWindow();if(m==='read')readCode();if(m==='menu')menu();
   if(m==='swapin'&&incoming){const d=incoming;incoming=null;try{localStorage.setItem(OLD,JSON.stringify({S,at:Date.now()}))}catch(e){modal('Nothing was changed','<p>This browser has no room to keep your old tower safe, so the code was not loaded.</p>',[['Close','close']]);return}useSave(d)}
   if(m==='undo'){const d=oldSave();if(d){try{localStorage.removeItem(OLD)}catch(e){}useSave(d)}}
@@ -355,7 +355,7 @@ $('modal').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
   if(m==='reset'){S=newGame();fresh();closeModal();render(true)}});
 $('modal').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nameIn'){e.preventDefault();$('card').querySelector('[data-m^="name:"]').click()}});
 $('bubble').addEventListener('click',()=>{const id=+$('bubble').dataset.id;if(!byId(S,id)){if(waiting(id)){wake();clear();ui.tab='gate';render(true)}return}wake();clear();ui.tab='animals';ui.who=id;render(true)});
-function menu(){modal('Rescue Tycoon','<p>Every room makes an ingredient. Cook new recipes to attract new animals, and give each one a job that suits it.</p><p>Tap coins to grab them for a bonus. Tap a sleepy worker to wake it up, and tap a golden guest for a big helping hand. Drag the picture to climb the tower.</p><p class="sub">The sanctuary keeps earning slowly while you are away, however long that is. It is saved in this browser only, so copy a save code now and then to keep it safe or to move it.</p>'+(!quiet&&music.now?`<p class="sub">Now playing: ${music.now[1]}. ${music.list().length} of ${SONGS.length} songs unlocked. New regions add more.</p>`:''),[['Play','close'],['Save code','code','alt'],[quiet?'Sound on':'Sound off','sound','alt'],...(quiet||!music.now?[]:[['Next song','song','alt']]),['Start over','ask','alt']])}
+function menu(){modal('Rescue Tycoon','<p>Every room makes an ingredient. Cook new recipes to attract new animals, and give each one a job that suits it.</p><p>Tap coins to grab them for a bonus. Tap a sleepy worker to wake it up, and tap a golden guest for a big helping hand. Drag the picture to climb the tower.</p><p class="sub">The sanctuary keeps earning slowly while you are away, however long that is. It is saved in this browser only, so copy a save code now and then to keep it safe or to move it.</p>'+(!quiet&&music.now?`<p class="sub">Now playing: ${music.now[1]}. ${music.list().length} of ${SONGS.length} songs unlocked. New regions add more.</p>`:''),[['Play','close'],['Save code','code','alt'],[quiet?'Sound on':'Sound off','sound','alt'],...(quiet||!music.now?[]:[['Next song','song','alt']]),[S.guide.off?'Guide on':'Guide off','guide','alt'],['Start over','ask','alt']])}
 $('menuBtn').addEventListener('click',()=>{wake();menu()});
 // ---------- save codes ----------
 const OLD=KEY+'-before-load';let incoming=null,code='';
@@ -375,6 +375,19 @@ async function readCode(){const f=$('codeIn'),d=await openSave(f.value,Date.now(
 function useSave(d){S=d.S;const q=Math.max(0,(Date.now()-d.at)/1000);catchUp(S,q);const a=awayPay(S,q);fresh();place(S,0);closeModal();render(true);toast('Your tower is loaded.');welcome(a)}
 function movedIn(n){lookAt('top');const B=bossAt(n);modal('The '+B.name+' moved in!',`<p>It has taken a big floor of its own above ${placeName(n)}.</p><p class="good">${B.perk}</p><p>There is room to build above it now. Welcome to ${placeName(n+1)}!</p>${newRoom(n+1)?`<p class="good">New room: ${ROOMS[newRoom(n+1)].name}. ${ROOMS[newRoom(n+1)].job}</p>`:''}`,[['Keep building','close']])}
 
+// ---------- the guided start ----------
+const guiding=()=>!S.guide.off&&S.guide.n<GUIDE.length;let guideKey='',looked=null;
+function drawGuide(){
+  const g=ui.open||feedOpen||bookOpen||ui.moving!=null?null:guideNow(S),el=$('guide'),key=g?g.id+g.text+(g.ok||''):'';ui.hint=g&&g.spot||null;
+  if(key!==guideKey){guideKey=key;el.hidden=!g;if(g){el.classList.toggle('tip',!!g.tip);$('guideN').textContent=g.tip?'Tip':'Guide, step '+g.n+' of '+g.of;$('guideT').textContent=g.text;$('guideOk').hidden=!g.ok;$('guideNo').hidden=!!g.tip||g.ok}
+    $('toast').style.setProperty('--say',g?el.offsetTop+el.offsetHeight+6+'px':'')}
+  let to=null;if(g)for(const a of g.at){to=a.id?$(a.id):$('panel').querySelector(`[data-act="${a.act}"]${a.arg!=null?`[data-arg="${a.arg}"]`:''}:not([aria-disabled])`);if(to)break}
+  if(to&&g.at.length&&to.dataset.act==='tab'&&to.classList.contains('on'))to=null;
+  if(to!==looked){if(looked)looked.classList.remove('look');looked=to;if(to){to.classList.add('look');const p=$('panel');if(p.contains(to)){const a=to.getBoundingClientRect(),b=p.getBoundingClientRect();if(a.bottom>b.bottom||a.top<b.top)to.scrollIntoView({block:'center'})}}}
+}
+$('guideOk').addEventListener('click',()=>{wake();const g=guideNow(S);if(g)S.guide.seen[g.id]=1;save();drawGuide();badge()});
+$('guideNo').addEventListener('click',()=>{wake();S.guide.off=1;save();drawGuide();badge();toast('You can turn the guide back on in the Menu.')});
+
 // ---------- run ----------
 function resize(){rideKey="";const b=$('stage').getBoundingClientRect();if(b.width<10||b.height<10)return;layout(b.width,b.height,Math.min(3,devicePixelRatio||1));if(S)place(S,0)}
 let then=0,saveT=0,uiT=0;
@@ -383,7 +396,7 @@ function frameLoop(now){
   const dt=Math.min(.1,(now-then)/1000||0);then=now;step(dt);if(ui.landing>0&&!ui.open)ui.landing=Math.max(0,ui.landing-dt/1.1);if(!drag&&glide){view.cam+=glide*dt;glide*=Math.exp(-dt*4);if(Math.abs(glide)<4)glide=0}
   if(S.ride&&S.ride.s==='ride'){view.to=null;glide=0;view.cam+=(S.ride.y+H*.55-LAY.g0-view.cam)*Math.min(1,dt*9)}
   drawAll(S,ui,dt);drawRide();chatter(dt);if(toastT>0&&(toastT-=dt)<=0)$('toast').classList.remove('on');
-  uiT+=dt;if(uiT>.12){uiT=0;render();if(feedOpen){S.unread=0;drawFeed()}badge()}if(!ui.open&&(gossip-=dt)<=0){gossip=40+Math.random()*40;smallTalk(S)}saveT+=dt;if(saveT>4){saveT=0;save()}
+  uiT+=dt;if(uiT>.12){uiT=0;render();drawGuide();if(feedOpen){S.unread=0;drawFeed()}badge()}if(!ui.open&&(gossip-=dt)<=0){gossip=40+Math.random()*40;smallTalk(S)}saveT+=dt;if(saveT>4){saveT=0;save()}
   requestAnimationFrame(frameLoop);
 }
 function welcome(a){if(!a||(!a.coins&&!a.food))return;const h=a.s/3600,m=Math.round(a.s/60),d=Math.floor(h/24),n=(k,w)=>k+' '+w+(k===1?'':'s');

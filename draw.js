@@ -235,10 +235,17 @@ function drawAll(S,ui,dt){
   // visitors
   for(const v of S.visitors){const[x,y,f,still]=visitorAt(v);if(y<-4||y>H+22)continue;if(v.s==='up'||v.s==='down'){box(L.shaft,Math.round(y),15,2,'#c98d4a')}wild(v.kind,x,y,!!f,still?0:v.t);if(v.gold){const k=Math.floor(blink*5)%2;star(x+2+k,y-24-k,'#ffd84a');box(x-3,y-4-k*3,1,1,'#fff8b0');box(x+13,y-10+k*3,1,1,'#fff8b0');txt('TAP',x+6,y-34,'#ffd84a','center','#17132c')}else if(v.f&&(v.s==='in'||v.s==='up'||v.s==='go')&&v.kind!=='llama'){box(x-1,y-25,11,10,'#fff4dc');box(x+3,y-15,2,2,'#fff4dc');foodIcon(c,v.f,x,y-24)}else if(v.sad){if(v.s==='stay'||v.s==='back'){box(Math.round(x)+4,Math.round(y)-20+Math.floor(blink*3)%2,2,3,'#7ab0ff')}}else if(v.s==='stay'&&v.t>1)heart(x+3,y-20-Math.floor(blink*3)%2,'#ff8fc0')}
   drawLift(S,L,g);
+  if(ui.hint)drawHint(S,ui.hint);
   for(const d of S.drops){const[x,y]=dropAt(d);coin(x,y-(d.t<.4?Math.sin(d.t/.4*Math.PI)*7:Math.floor(blink*3+d.id)%2))}
   drawBoss(S,L,g);
   for(const f of floats){f.t+=dt;c.globalAlpha=Math.max(0,Math.min(1,(1.3-f.t)*3));const y=Math.round(f.y+g-f.g-f.t*13);if(f.k==='heart')heart(f.x,y,'#ff8fc0');else if(f.k==='food'){foodIcon(c,f.f,f.x-4,y);if(f.n>1)txt('x2',f.x+7,y+1,'#fff4dc','left','#17132c')}else txt(f.s,Math.round(f.x),y,f.col,'center','#17132c');c.globalAlpha=1}
   for(let i=floats.length;i--;)if(floats[i].t>1.25)floats.splice(i,1);
+}
+// the guide points at a room or at the newest coin
+function drawHint(S,h){
+  let x,y;if(h.room!=null){const q=LAY.rooms[h.room];if(!q)return;frame(q,Math.floor(blink*3)%2?'#ffd84a':'#fff4dc');x=q.x+(q.w>>1);y=q.y+q.h-15}
+  else{const d=S.drops[S.drops.length-1];if(!d)return;const p=dropAt(d);x=p[0]+2;y=p[1]-7}
+  y+=Math.floor(blink*3)%2;for(const[g,col]of[[1,'#17132c'],[0,'#ffd84a']]){box(x-1-g,y-6-g,3+g*2,5+g,col);for(let k=0;k<4;k++)box(x-3+k-g,y-2+k,7-k*2+g*2,1+g,col)}
 }
 // the passenger and the car the player drives
 function drawLift(S,L,g){

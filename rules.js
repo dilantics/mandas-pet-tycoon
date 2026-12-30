@@ -155,7 +155,7 @@ const lots=()=>Array.from({length:8},()=>({}));
 function newGame(){
   const S={v:3,coins:55,hearts:0,love:0,time:0,food:{pie:6},dishes:{},made:{},met:{},rooms:lots(),bosses:0,loveAt:0,bossPet:{},
     animals:[],regulars:[],gate:[],cooking:null,coming:[],guestIn:20,visitIn:6,nextIn:1,drops:[],visitors:[],id:1,fed:0,cooked:0,
-    dreamt:{},spots:{},decor:{},wear:{hat:'',shirt:'',own:{}},placing:null,phase:'play',meal:null,rate:0,book:{},lift:{lv:0,op:0,own:0},ride:null,riderIn:45};
+    dreamt:{},spots:{},decor:{},wear:{hat:'',shirt:'',own:{}},placing:null,phase:'play',meal:null,rate:0,book:{},lift:{lv:0,op:0,own:0},ride:null,riderIn:45,guide:{n:0,seen:{},off:0}};
   S.rooms[6]={type:'oven',lv:1,w:[],p:0,n:0};return S;
 }
 const event=[];const say=(type,o)=>event.push(Object.assign({type},o)); // things the picture and sound react to
@@ -330,7 +330,7 @@ function swap(S,a,b){ // whole rooms change places, workers and all
 function checkSpots(S){S.rooms.forEach((r,i)=>{if(ready(r)&&!S.spots[r.type+(region(i)||'')]&&inSpot(S,i)){S.spots[r.type+(region(i)||'')]=1;love(S,8);say('spot',{i,t:r.type})}})}
 function pet(S,i){const c=crew(S,i);if(!c.length)return'';let woke=0;for(const a of c){if(a.energy<60){woke++;love(S,a.trait==='cuddly'?3:1)}a.energy=100}say('pet',{i,woke});return true}
 function hurry(S,i){const r=S.rooms[i];if(!r.work)return'';if(!byHand(S,r.work,1+perk(S,'ironram')))return'Your arms are tired! The builders will finish it, or a golden guest can help.';say('hammer',{i});return true}
-function grab(S,id){const d=S.drops.find(o=>o.id===id);if(!d)return'';const v=Math.ceil(d.v*1.25);S.coins+=v;S.drops=S.drops.filter(o=>o!==d);say('coin',{i:d.i,t:'+'+v});return true}
+function grab(S,id){const d=S.drops.find(o=>o.id===id);if(!d)return'';const v=Math.ceil(d.v*1.25);S.coins+=v;S.drops=S.drops.filter(o=>o!==d);S.guide.seen.coin=1;say('coin',{i:d.i,t:'+'+v});return true}
 function buyDecor(S,k){const c=DECOR[k][1];if(S.decor[k])return'';if(S.coins<c)return'You need '+c+' coins.';S.coins-=c;S.decor[k]=1;say('bought');return true}
 function wear(S,kind,id){const key=kind+':'+id,W=S.wear;if(id&&!W.own[key]){const c=WEAR_COST[id];if(S.hearts<c)return'You need '+c+' hearts.';S.hearts-=c;W.own[key]=1;say('bought')}W[kind]=W[kind]===id?'':id;return true}
 function petBoss(S,n){if(!(n<S.bosses))return'';if(S.time-(S.bossPet[n]??-99)<60)return'The '+bossAt(n).name+' is happy already. Try again in a minute.';S.bossPet[n]=S.time;love(S,10+5*n);say('petboss',{n,h:10+5*n});return true}
@@ -481,6 +481,43 @@ function goal(S){
   if(unbuilt(S).length)return'Earn '+buildCost(S)+' coins for the next room.';
   {const q=BOOK.filter(k=>!canLearn(S,k,m)&&within(S,k)).map(k=>lacking(S,k,m)).find(Boolean);if(q)return q}
   return'Earn hearts: '+heartsHere(S)+' of '+heartsNeeded(S)+'. Something big is coming closer.';
+}
+
+// ---------- the guided start ----------
+// Each step knows when it is done, so doing things early or in another order never gets anyone stuck.
+// at = what to point to: buttons by data-act (the first one on screen wins), and a room or a coin in the picture
+const feedAt=[{act:'feed'},{act:'tab',arg:'gate'},{act:'close'}],lotFor=S=>[7,5,4,3,2,1,0].find(i=>!S.rooms[i].type)??-1;
+const GUIDE=[
+  {id:'meet',done:S=>S.animals.length>0,say:S=>S.gate.some(g=>g.a)?['Somebody hungry followed the smell of pie. Tap Feed to say hello.',feedAt]:['Welcome! This tower takes in animals who need a home. Somebody is on the way.']},
+  {id:'job',done:S=>S.animals.some(a=>roomOf(S,a.id)>=0),say:S=>{const a=S.animals[0];return['Everyone here gets a job. Give '+a.name+' one in the Pie Oven.',[{act:'place',arg:a.id},{act:'who',arg:a.id},{act:'tab',arg:'animals'},{act:'close'}]]}},
+  {id:'cook',done:S=>!!S.cooking||Object.keys(S.made).length>0,say:S=>missing(S,'platter').length?['Next is your first dish. It needs 4 pies, and the Pie Oven is baking them now.']:['A new dish brings a new animal. Open the Kitchen and cook a pie platter.',[{act:'cook',arg:'platter'},{act:'tab',arg:'kitchen'},{act:'close'}]]},
+  {id:'build',done:S=>builtN(S,0)>1,say:S=>{const c=buildCost(S,0),i=lotFor(S);return S.coins<c?['Save up '+c+' coins for a second room. Guests bring them, and tapping a coin makes it worth more.',null,{drop:1}]:['You can afford a second room. Tap the glowing lot, then pick what to build.',[{act:'build'}],{room:i}]}},
+  {id:'friend',done:S=>S.animals.length>1,say:S=>S.gate.some(g=>g.a)?['It worked, somebody smelled your cooking! Tap Welcome.',feedAt]:S.cooking?['Tap Stir to finish the dish faster.',[{act:'stir'},{act:'tab',arg:'kitchen'},{act:'close'}]]:S.coming.length?['Something smells good. Somebody is on the way.']:['Cook another dish in the Kitchen to bring somebody new.',[{act:'cook'},{act:'tab',arg:'kitchen'},{act:'close'}]]},
+  {id:'crew',done:S=>S.animals.filter(a=>roomOf(S,a.id)>=0).length>1,say:S=>{const w=site(S),a=S.animals.find(a=>roomOf(S,a.id)<0);if(w)return['The new room is almost ready. Tap the scaffolding to help the builders.',null,{room:S.rooms.indexOf(w)}];return['Find a job for '+(a?a.name:'the newcomer')+' too.',a?[{act:'place',arg:a.id},{act:'who',arg:a.id},{act:'tab',arg:'animals'},{act:'close'}]:null]}},
+  {id:'guest',done:S=>S.regulars.length>0,say:S=>{const g=S.gate.find(g=>g.kind);if(!g)return['Wild guests come by too. Feed one and it returns to spend coins in your rooms.'];
+    const ok=g.want?S.dishes[g.want]>0:S.food.pie>=GUESTS[g.kind].eat,n=GUESTS[g.kind].name;return ok?[n+' is hungry. Feed your first guest and it will come back to spend coins.',[{act:'feed',arg:g.id},{act:'tab',arg:'gate'},{act:'close'}]]:[n+' is hungry. '+(g.want?'Cook '+low1(RECIPES[g.want].name)+' to serve it.':'Wait for '+GUESTS[g.kind].eat+' pies, then feed it.')]}},
+  {id:'coin',done:S=>!!S.guide.seen.coin,say:S=>S.drops.length?['Guests leave coins behind. Tap one to pocket it for a bonus.',null,{drop:1}]:['Guests pay for what your rooms make. Watch for the first coin.']},
+  {id:'loop',ok:1,done:S=>!!S.guide.seen.loop,say:()=>['That is the whole idea: build rooms, cook new dishes, and welcome whoever turns up. The yellow line in the panel always says what to do next.']},
+];
+// one-time tips, each shown the first time it matters
+const TIPS=[
+  {id:'ride',when:S=>S.ride&&(S.ride.s==='wait'||S.ride.s==='ride'),say:S=>S.ride.s==='ride'?['Hold ▲ or ▼. Let go just before the flashing room. The lift rolls on a little.']:['Somebody needs a lift! Tap Drive. You get a tip for the ride.',[{id:'rideGo'}]]},
+  {id:'gold',when:S=>S.visitors.some(v=>v.gold),say:()=>['A golden guest! Tap it before it leaves for a big helping hand.']},
+  {id:'sleepy',when:S=>S.animals.some(a=>a.energy<60&&roomOf(S,a.id)>=0),say:S=>{const a=S.animals.find(a=>a.energy<60&&roomOf(S,a.id)>=0);return[a.name+' is sleepy and working slowly. Tap the room to wake everyone up.',null,{room:roomOf(S,a.id)}]}},
+  {id:'page',when:S=>pagesDue(S).length>0,say:()=>['You filled a page of the Scrapbook. Open it to collect your reward.',[{id:'bookBtn'}]]},
+  {id:'dream',when:S=>S.animals.length>2,say:()=>['Every animal has a dream job, and works 50% faster there. More stars also means a better fit.']},
+  {id:'save',when:S=>S.bosses>0,say:()=>['Your tower is saved in this browser only. Copy a save code from the Menu now and then.']},
+];
+// what the guide says right now, or null. Moves past every step that is already done
+function guideNow(S){
+  const g=S.guide;if(!g||g.off)return null;while(g.n<GUIDE.length&&GUIDE[g.n].done(S))g.n++;
+  const step=GUIDE[g.n];
+  if(S.placing&&byId(S,S.placing)&&(step||!g.seen.dream)){const a=byId(S,S.placing),w=site(S),good=i=>fit(a,S.rooms[i].type)+(S.rooms[i].w.length?0:.7),L=S.rooms.map((r,i)=>i).filter(i=>S.rooms[i].type&&ready(S.rooms[i])&&S.rooms[i].w.length<2).sort((x,y)=>good(y)-good(x));
+    if(step&&w&&w.type===a.dream)return{id:step.id,n:g.n+1,of:GUIDE.length,text:a.name+' dreams of working in the '+ROOMS[a.dream].name+'. It is nearly built, so wait a moment.',at:[],spot:{room:S.rooms.indexOf(w)}}
+    if(step&&L.length)return{id:step.id,n:g.n+1,of:GUIDE.length,text:'Everyone here gets a job. Tap the glowing room to start '+a.name+' there. More stars means a better fit.',at:[{act:'put',arg:L[0]}],spot:{room:L[0]}}}
+  if(step){const[text,at,spot]=step.say(S);return{id:step.id,n:g.n+1,of:GUIDE.length,text,at:at||[],spot:spot||null,ok:!!step.ok}}
+  if(S.placing||S.phase==='feast')return null;
+  const t=TIPS.find(t=>!g.seen[t.id]&&t.when(S));if(!t)return null;const[text,at,spot]=t.say(S);return{id:t.id,tip:1,ok:t.id!=='ride'||S.ride.s==='wait',text,at:at||[],spot:spot||null};
 }
 
 // ---------- names ----------
@@ -733,13 +770,14 @@ function likePost(S,id){const p=(S.feed||[]).find(o=>o.id===id);if(!p||p.liked)r
 // ---------- saves from the first version still load ----------
 function upgradeSave(O){
   if(O.v===2){O.v=3;if(O.phase==='cook')O.meal={}}
-  if(O.v===3){O.book=O.book||{};O.lift=O.lift||{lv:0,op:0,own:0};O.riderIn=O.riderIn??45;O.ride=O.ride||null;if(O.ride)O.ride.dir=0;return O}if(O.v!==1)return null;
+  if(O.v===3){O.book=O.book||{};O.lift=O.lift||{lv:0,op:0,own:0};O.riderIn=O.riderIn??45;O.ride=O.ride||null;if(O.ride)O.ride.dir=0;const g=O.guide;O.guide=g&&Number.isInteger(g.n)&&g.n>=0&&g.seen&&typeof g.seen==='object'&&!Array.isArray(g.seen)?g:{n:0,seen:{},off:O.animals&&O.animals.length?1:0};return O}if(O.v!==1)return null;
   const map={piper:'oven',dex:'dig',chicken:'coop',beaver:'shop',hive:'hive',elephant:'garden',songbird:'stage',parrot:'copy'},rec={dex:'platter',chicken:'eggs',beaver:'twists',hive:'buns',elephant:'cake',songbird:'crackers',parrot:'tart'};
   const S=newGame();S.rooms[6]={};S.coins=O.coins;S.hearts=S.love=O.hearts;S.time=O.time;S.fed=O.fed;S.regulars=O.regulars||[];S.food.pie=Math.min(PIE_CAP,Math.floor(O.food));if(O.phase==='done'){S.bosses=1;S.loveAt=S.love;S.rooms.push(...lots())}
   const add=(w,i)=>{const a=born(S,w,1);S.animals.push(a);S.met[w]=1;if(rec[w])S.made[rec[w]]=1;if(i>=0){S.rooms[i]={type:map[w],lv:O.rooms[i].lv||1,w:[a.id],p:0,n:0};S.dreamt[a.id]=1}};
   O.rooms.forEach((r,i)=>{if(r.who)add(r.who,i)});if(O.placing)add(O.placing,-1);
   if(!S.rooms.some(r=>r.type==='oven')){const e=S.rooms.findIndex((r,i)=>i>5&&!r.type);S.rooms[e<0?S.rooms.findIndex(r=>!r.type):e]={type:'oven',lv:1,w:[],p:0,n:0}}
   let paid=O.rooms.filter(r=>r.built&&!r.who).length-(O.rooms.some(r=>r.who==='piper')?0:1);if(paid>0)S.coins+=paid*100; // rooms that stood empty are paid back
+  if(S.animals.length)S.guide.off=1;
   return S;
 }
 // ---------- save codes: a pasted code is not trusted until every part of it makes sense ----------
@@ -781,4 +819,4 @@ async function openSave(code,now){
   try{let u=unb64(m[3]);if(m[1]==='z'){if(typeof DecompressionStream==='undefined')return'This browser is too old to read that code. Update it and try again.';u=await squash(u,DecompressionStream,'deflate-raw')}const d=JSON.parse(new TextDecoder().decode(u)),S=checkSave(d.S);if(S&&isFinite(d.at)&&d.at>0)return{S,at:Math.min(d.at,now)}}catch(e){}
   return'That code does not hold a tower this game can read.';
 }
-if(typeof module!=='undefined')module.exports={LIKES,KEEP,LIFT,floorH,newRide,liftTick,board,noRide,deliver,liftUp,hireOperator,PAGES,inBook,pageCount,pageGift,pagesDue,claimPage,takeGift,CHAT,RIDDLES,checkSave,packSave,openSave,sum,FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt,unlocked,newRoom,remodel,remodelCost,EARLY,couldBe,within,lacking,site,spent,goldTap,PACE,post,smallTalk,newsPost,catchUp,likePost,BOSS_POSTS,FEED_MAX,NAME_MAX,QUIPS,roomName,renameAnimal,renameRoom,thoughts,think,has,buildTime,upTime,cookTime};
+if(typeof module!=='undefined')module.exports={GUIDE,TIPS,guideNow,LIKES,KEEP,LIFT,floorH,newRide,liftTick,board,noRide,deliver,liftUp,hireOperator,PAGES,inBook,pageCount,pageGift,pagesDue,claimPage,takeGift,CHAT,RIDDLES,checkSave,packSave,openSave,sum,FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt,unlocked,newRoom,remodel,remodelCost,EARLY,couldBe,within,lacking,site,spent,goldTap,PACE,post,smallTalk,newsPost,catchUp,likePost,BOSS_POSTS,FEED_MAX,NAME_MAX,QUIPS,roomName,renameAnimal,renameRoom,thoughts,think,has,buildTime,upTime,cookTime};

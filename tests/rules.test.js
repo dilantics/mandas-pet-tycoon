@@ -136,3 +136,14 @@ test('the scrapbook holds every animal, dish and boss once, and each full page p
   const S=tower(0),p=R.PAGES[1];assert.notEqual(R.claimPage(S,p.id),true);for(const x of p.list)S.met[x]=1;const c=S.coins;assert.equal(R.claimPage(S,p.id),true);assert.equal(S.coins,c+R.pageGift(p).coins);assert.notEqual(R.claimPage(S,p.id),true);
   const old=R.newGame();for(const k of['book','lift','ride','riderIn'])delete old[k];const up=R.upgradeSave(old);assert.deepEqual([up.book,up.lift.lv,up.riderIn],[{},0,45]);
 });
+test('the guided start: a new player who only does what it says finishes every step, and old saves are left alone',()=>{
+  const S=R.newGame(),seen=[];let t=0;
+  for(;t<4000;t++){R.tick(S,.1);const g=R.guideNow(S);if(!g||g.tip)break;if(seen.at(-1)!==g.id)seen.push(g.id);assert.ok(!/undefined|null|NaN/.test(g.text),g.text);
+    if(t%5)continue;const f=S.gate.find(q=>q.a),a=S.animals.find(q=>R.roomOf(S,q.id)<0);
+    if(g.ok)S.guide.seen[g.id]=1;else if(g.at[0]&&g.at[0].act==='put')assert.equal(R.assign(S,S.placing,g.spot.room),true);
+    else if(g.at[0]&&g.at[0].act==='feed')assert.equal(R.feed(S,g.at[0].arg||f.id),true);else if(g.at[0]&&g.at[0].act==='cook')assert.equal(R.cook(S,g.at[0].arg||'platter'),true);
+    else if(g.at[0]&&g.at[0].act==='build')assert.equal(R.build(S,g.spot.room,'dig'),true);else if(g.at[0]&&g.at[0].act==='place')S.placing=g.at[0].arg;
+    else if(g.spot&&g.spot.drop&&S.drops[0])R.grab(S,S.drops[0].id)}
+  assert.equal(S.guide.n,R.GUIDE.length);assert.ok(t*.1<150,'took '+t*.1+' s');assert.deepEqual(seen.slice(0,4),['meet','job','cook','build']);
+  R.event.length=0;const old=tower(0);delete old.guide;assert.equal(R.guideNow(R.upgradeSave(old)),null);const bad=R.newGame();bad.guide={n:'x'};assert.equal(R.upgradeSave(bad).guide.n,0);
+});
