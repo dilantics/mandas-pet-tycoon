@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rescue Tycoon</title>
-<meta name="claude:search" content="A cozy pixel-art tycoon game for phone and computer. The player runs an animal sanctuary shown as a cutaway building in the Hill Country, feeds hungry animals at the gate, gives them jobs in 8 rooms, arranges good neighbors, and cooks a giant meal for the Bald Eagle.">
+<meta name="claude:search" content="A cozy pixel-art tycoon game for phone and computer. The player runs an animal sanctuary in an endless cutaway tower, collects 72 kinds of animals, gives them their dream jobs, gathers 14 ingredients for 18 recipes, and feeds 11 giant bosses who each move in and open the next region above.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,11 +16,11 @@
     <span class="stat gold" title="Coins"><i class="ic coin"></i><b id="coins">0</b><span class="sr">coins</span></span>
     <span class="stat food" title="Pies"><i class="ic pie"></i><b id="food">0</b><span class="sr">pies</span></span>
     <span class="stat love" title="Hearts"><i class="ic heart"></i><b id="hearts">0</b><span class="sr">hearts</span></span>
-    <span class="place">Hill Country</span>
+    <span class="place" id="place">Hill Country</span>
     <button id="menuBtn" aria-label="Menu">Menu</button>
   </header>
   <main>
-    <div id="stage"><canvas id="g" tabindex="0" aria-label="The sanctuary. Press 1 to 8 to pick a room, or Escape to go back to the gate."></canvas><div id="toast" role="status" aria-live="polite"></div></div>
+    <div id="stage"><canvas id="g" tabindex="0" aria-label="The sanctuary. Press 1 to 8 to pick a room, the up and down arrows to climb, or Escape to go back."></canvas><div id="climb"><button id="up" aria-label="Go up the tower" hidden>▲</button><button id="down" aria-label="Go down the tower" hidden>▼</button></div><div id="toast" role="status" aria-live="polite"></div></div>
     <section id="panel" aria-label="Controls"></section>
   </main>
 </div>

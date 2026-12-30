@@ -1,28 +1,54 @@
-const test=require('node:test'),assert=require('node:assert');
-const R=require('../rules.js');
+// Plays the rules without a picture. Run with: npm test
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.join(__dirname,'..'),R=require(path.join(root,'rules.js'));
+const art=new Function(fs.readFileSync(path.join(root,'art.js'),'utf8')+';return{SPR,HATS,SHIRTS,BOSS_ART}')();
+const run=(S,secs)=>{for(let t=0;t<secs;t+=.1)R.tick(S,.1);R.event.length=0};
+const SPOT={oven:2,dig:6,coop:4,hive:5,garden:3,shop:7,stage:1,copy:0};
+// a tower with n finished regions and every room built in the current one
+function tower(n){
+  const S=R.newGame();S.bosses=n;S.rooms=Array.from({length:8*(n+1)},()=>({}));
+  for(let k=0;k<=n;k++)for(const t in SPOT){const i=k*8+SPOT[t],a=R.born(S,R.RECIPES.platter.loves[k%3]);S.animals.push(a);S.rooms[i]={type:t,lv:3,w:[a.id],p:0,n:0}}
+  return S;
+}
+const feedBoss=S=>{const o=R.bossOrder(S);for(const k in o)S.dishes[k]=o[k];S.food.pie=R.mealPies(S);assert.equal(R.startMeal(S),true);while(S.phase==='cook')S.rooms.forEach((r,i)=>R.addDish(S,i,1));run(S,10)};
 
-test('the game can be played from Piper to the Bald Eagle moving in',()=>{
-  const S=R.newGame();let next=0;
-  for(let t=0;t<3600&&S.phase!=='done';t+=.1){
-    R.tick(S,.1);R.event.length=0;assert(S.food>=0&&S.coins>=0,'pies and coins never go below zero');
-    if(t<next)continue;next=t+1;
-    if(S.placing){R.place(S,R.freeRoom(S));continue}
-    if(S.phase==='cook'){for(let i=0;i<8;i++)R.addDish(S,i,.1);continue}
-    const z=S.rooms.findIndex(r=>r.who&&r.energy<25);if(z>=0){R.pet(S,z);continue}
-    if(S.phase==='eagle'&&R.startMeal(S)===true)continue;
-    if(S.gate[0]&&S.phase!=='eagle'&&R.feed(S,S.gate[0].id)===true)continue;
-    if(S.cooking){R.stir(S);continue}
-    const c=R.recipes(S)[0];if(c&&R.cook(S,c)===true)continue;
-    const b=S.rooms.findIndex(r=>!r.built&&!r.work);if(R.freeRoom(S)<0&&b>=0)R.build(S,b);
+test('every animal, boss and costume has art, and every animal loves exactly one dish',()=>{
+  const loved=R.BOOK.flatMap(k=>R.RECIPES[k].loves);
+  for(const s of Object.keys(R.SPECIES)){assert.ok(art.SPR[s]&&art.SPR[s+'_icon'],s);assert.equal(loved.filter(x=>x===s).length,1,s)}
+  for(const b of R.BOSSES)assert.ok(art.BOSS_ART[b.id]?.f.idle&&art.BOSS_ART[b.id].f.idle2,b.id);
+  for(const w of[...art.HATS,...art.SHIRTS])assert.ok(R.WEAR_COST[w.id],w.id);
+});
+test('every boss order needs something from all seven kinds of food room',()=>{
+  const makers=R.TYPES.filter(t=>R.ROOMS[t].makes),uses=k=>[...Object.keys(R.RECIPES[k].need),...Object.keys(R.RECIPES[k].dish||{}).flatMap(uses)];
+  for(const b of R.BOSSES){const f=['pie',...b.order.split(' ').flatMap(uses)];for(const t of makers)assert.ok(f.includes(R.ROOMS[t].makes)||f.includes(R.ROOMS[t].rare),b.name+' skips the '+t)}
+});
+test('all eight rooms can be in their great spot at once',()=>{const S=tower(0);for(let i=0;i<8;i++)assert.ok(R.inSpot(S,i),S.rooms[i].type)});
+test('the tower keeps growing through every boss and round again',()=>{
+  const S=tower(0);
+  for(let n=0;n<13;n++){
+    S.rooms=tower(n).rooms.map(r=>({...r,w:[]}));S.love=S.loveAt+R.heartsNeeded(S);run(S,.2);assert.equal(S.phase,'eagle','boss '+n);
+    feedBoss(S);assert.equal(S.bosses,n+1);assert.equal(S.phase,'play');assert.equal(S.rooms.length,8*(n+2));assert.equal(R.unbuilt(S).length,8);
   }
-  assert.equal(S.phase,'done');assert.equal(S.recruited,8);
+  assert.equal(R.placeName(11),'Hill Country 2');S.coins=1e9;assert.equal(R.build(S,13*8+6,'oven'),true);assert.notEqual(R.build(S,13*8+5,'oven'),true);
 });
-test('all eight animals can be in their dream spot at once',()=>{
-  const S=R.newGame();['parrot','songbird','piper','chicken','hive','elephant','dex','beaver'].forEach((w,i)=>{S.rooms[i]={built:1,who:w,lv:1,energy:100,p:0,n:0}});
-  assert.equal(R.dreams(S),8);
+test('animals can be placed, traded, rested and rehomed',()=>{
+  const S=tower(0),[a,b]=S.animals,i=R.roomOf(S,a.id),j=R.roomOf(S,b.id);
+  assert.equal(R.exchange(S,a.id,b.id),true);assert.equal(R.roomOf(S,a.id),j);assert.equal(R.roomOf(S,b.id),i);
+  R.rest(S,a.id);assert.equal(R.roomOf(S,a.id),-1);const h=S.hearts;assert.equal(R.rehome(S,b.id),true);assert.equal(S.hearts,h+10);assert.equal(R.byId(S,b.id),undefined);
 });
-test('the giant meal finishes even when the Parrot has nobody to copy',()=>{
-  const S=R.newGame();['piper','parrot','dex','chicken','beaver','hive','elephant','songbird'].forEach((w,i)=>{S.rooms[i]={built:1,who:w,lv:1,energy:100,p:0,n:0}});
-  S.recruited=8;S.phase='cook';S.dish={};for(let t=0;t<900&&S.phase==='cook';t+=.1)R.tick(S,.1);
-  assert.equal(S.phase,'feast');
+test('a dish set out brings somebody who loves it',()=>{const S=tower(0);S.dishes.sundae=1;assert.equal(R.setOut(S,'sundae'),true);run(S,3);const g=S.gate.find(g=>g.a);assert.ok(R.RECIPES.sundae.loves.includes(g.a.sp));assert.equal(R.feed(S,g.id),true);assert.ok(S.met[g.a.sp])});
+test('hearts buy costumes once, coins buy decorations once',()=>{
+  const S=tower(0);S.hearts=25;S.love=500;S.coins=200;assert.equal(R.wear(S,'hat','cap'),true);assert.equal(S.hearts,5);assert.equal(S.love,500);R.wear(S,'hat','cap');R.wear(S,'hat','cap');assert.equal(S.hearts,5);assert.equal(S.wear.hat,'cap');
+  assert.equal(R.buyDecor(S,'flowers'),true);assert.notEqual(R.buyDecor(S,'flowers'),true);assert.equal(S.coins,50);
+});
+test('time away has no limit, and shelves never overflow',()=>{
+  const pay=h=>{const S=tower(0);S.rate=2;const a=R.awayPay(S,h*3600);for(const f in S.food)assert.ok(S.food[f]<=R.capOf(S,f),f);return a.coins};
+  assert.equal(pay(8)*9,pay(72));assert.equal(R.awayPay(tower(0),60),null);
+});
+test('saves from the first version still load',()=>{
+  const kinds=['parrot','songbird','beaver','elephant','chicken','hive','piper','dex'];
+  const old={v:1,coins:321,food:42.5,hearts:400,time:900,rooms:kinds.map(who=>({built:true,who,lv:2,energy:80,p:0})),regulars:['bunny','bear'],gate:[],cooking:null,coming:null,visitors:[],drops:[],recruited:8,fed:30,phase:'done',doneAt:800,rate:1};
+  const S=R.upgradeSave(old);assert.equal(S.coins,321);assert.equal(S.animals.length,8);assert.equal(S.bosses,1);assert.equal(S.rooms.length,16);assert.equal(S.rooms.filter(R.ready).length,8);run(S,60);
+  const early=R.upgradeSave({...old,phase:'eagle',rooms:old.rooms.map((r,i)=>i===6?r:{built:i===7,who:null})});assert.equal(early.bosses,0);assert.equal(early.animals.length,1);run(early,60);
+  assert.equal(R.upgradeSave({v:9}),null);
 });
