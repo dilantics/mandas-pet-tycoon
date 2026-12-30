@@ -31,7 +31,7 @@ test('one new room opens per region, and its lot can not be used up',()=>{
     for(let k=0;k<7;k++)S.rooms[n*8+k]={type:R.unbuilt(S,n).filter(x=>x!==t)[0],lv:1,w:[],p:0,n:0};assert.deepEqual(R.unbuilt(S,n),[t])}
 });
 test('a finished region can be changed to fit a new room, but the first region stays',()=>{
-  const S=tower(1);S.coins=1e6;S.rooms[8].type='copy';assert.deepEqual(R.couldBe(S,8),['mill']);assert.deepEqual(R.couldBe(S,0),[]);assert.equal(R.remodel(S,8,'mill'),true);run(S,40);assert.ok(R.ready(S.rooms[8]));assert.equal(S.rooms[8].type,'mill');
+  const S=tower(1);S.coins=1e6;S.rooms[8].type='copy';assert.deepEqual(R.couldBe(S,8),['mill']);assert.deepEqual(R.couldBe(S,0),[]);assert.equal(R.remodel(S,8,'mill'),true);run(S,2);assert.ok(!R.ready(S.rooms[8]));R.awayPay(S,4*3600);run(S,1);assert.ok(R.ready(S.rooms[8]));assert.equal(S.rooms[8].type,'mill');
 });
 test('saves from the tower version load, even in the middle of a giant meal',()=>{const S=tower(1);S.v=2;S.phase='cook';S.meal={oven:3};const T=R.upgradeSave(JSON.parse(JSON.stringify(S)));assert.equal(T.v,3);assert.deepEqual(T.meal,{});for(let k=0;k<99&&T.phase==='cook';k++)T.rooms.forEach((r,i)=>R.addDish(T,i,1));assert.equal(T.phase,'feast')});
 test('all eight rooms can be in their great spot at once',()=>{const S=tower(0);for(let i=0;i<8;i++)assert.ok(R.inSpot(S,i),S.rooms[i].type)});
@@ -63,4 +63,10 @@ test('saves from the first version still load',()=>{
   const S=R.upgradeSave(old);assert.equal(S.coins,321);assert.equal(S.animals.length,8);assert.equal(S.bosses,1);assert.equal(S.rooms.length,16);assert.equal(S.rooms.filter(R.ready).length,8);run(S,60);
   const early=R.upgradeSave({...old,phase:'eagle',rooms:old.rooms.map((r,i)=>i===6?r:{built:i===7,who:null})});assert.equal(early.bosses,0);assert.equal(early.animals.length,1);run(early,60);
   assert.equal(R.upgradeSave({v:9}),null);
+});
+test('long jobs: tapping helps up to a point, golden guests help more, time away finishes them',()=>{
+  const S=tower(1);S.coins=1e7;S.rooms[15]={};S.rooms[14]={};assert.equal(R.build(S,15,R.unbuilt(S,1)[0]),true);const w=S.rooms[15].work;assert.ok(w.of>300);assert.notEqual(R.build(S,14,R.unbuilt(S,1)[0]),true,'one site at a time');
+  let n=0;while(R.hurry(S,15)===true)n++;assert.ok(n<80);assert.ok(w.s>w.of*.65&&w.s<w.of*.72);
+  const s=w.s;S.visitors.push({id:9999,kind:'bunny',gold:1,to:0,s:'stay',t:0});assert.equal(R.goldTap(S,9999),true);assert.ok(w.s<s);assert.notEqual(R.goldTap(S,9999),true);
+  R.awayPay(S,86400);run(S,1);assert.ok(R.ready(S.rooms[15]));
 });

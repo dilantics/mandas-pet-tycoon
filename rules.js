@@ -101,7 +101,20 @@ const GUEST_ORDER=Object.keys(GUESTS);
 // ---------- things to buy ----------
 const DECOR={flowers:['Flower boxes',150],lights:['String lights',300],flag:['Bunting',450],fountain:['Fountain',800],statue:['Eagle statue',1500]};
 const WEAR_COST={cap:20,straw:30,beanie:40,ranger:55,frog:70,redbeaver:85,crown:150,stripes:20,hearts:30,purple:40,flannel:55,overalls:70,royal:150};
-const BUILD_COST=[40,130,300,520,800,1150,1600],MAX_LV=5,DISH_CYCLES=14,AWAY_RATE=.05;
+// ---------- pace. Everything that decides how long the climb takes is here ----------
+const PACE={
+  build0:[40,140,320,600,1000,1600,2400],             // coins for each new room in the first region
+  build:n=>2500*Math.pow(1.5,n-1),                     // coins for the first new room of region n; each one after costs 22% more
+  buildSecs0:[8,15,30,60,100,150,220],
+  buildSecs:(n,k)=>60*(4+2*k)*(.7+.3*n),               // 4 minutes for the first room of region 1, up to about an hour in region 10
+  up:[0,150,600,1800,4500,9000,16000,28000,45000,70000],upScale:n=>Math.pow(1.35,n),
+  upSecs:[0,15,60,240,600,1200,2400,3600,5400,7200],
+  cook:[0,1.5,5,12,20],                               // how much longer than its basic time a dish of each tier takes
+  hearts:n=>1000*Math.pow(1.36,n),
+  order:n=>1+Math.floor(n/5),
+  byHand:.3,                                          // tapping can do this much of any job; golden guests can do more
+};
+const MAX_LV=10,DISH_CYCLES=14,AWAY_RATE=.05;
 // ---------- the bosses. Each stops the tower growing until it is fed a giant meal, then moves in on a floor of its own and helps out for good ----------
 const BOSSES=[
   {id:'eagle',name:'Bald Eagle',place:'Hill Country',order:'potpie brittle layer',perk:'Everyone works 25% faster.'},
@@ -119,8 +132,8 @@ const BOSSES=[
 const region=i=>i>>3,bossAt=n=>BOSSES[n%BOSSES.length],lap=n=>Math.floor(n/BOSSES.length);
 const placeName=n=>bossAt(n).place+(lap(n)?' '+(lap(n)+1):''); // after all eleven, the regions come round again with bigger orders
 const perk=(S,id)=>{const k=BOSSES.findIndex(b=>b.id===id);return S.bosses>k?1+Math.floor((S.bosses-k-1)/BOSSES.length):0};
-const bossOrder=S=>{const o={};for(const k of bossAt(S.bosses).order.split(' '))o[k]=1+lap(S.bosses);return o};
-const mealPies=S=>Math.min(80,30+5*S.bosses),dishCycles=S=>Math.round(DISH_CYCLES*(1+.6*S.bosses)),heartsNeeded=S=>600+450*S.bosses,heartsHere=S=>S.love-S.loveAt;
+const bossOrder=S=>{const o={};for(const k of bossAt(S.bosses).order.split(' '))o[k]=PACE.order(S.bosses);return o};
+const mealPies=S=>Math.min(80,30+5*S.bosses),dishCycles=S=>Math.round(DISH_CYCLES*(1+.6*S.bosses)),heartsNeeded=S=>Math.round(PACE.hearts(S.bosses)/50)*50,heartsHere=S=>S.love-S.loveAt;
 const capOf=(S,f)=>(f==='pie'?PIE_CAP:CAP)+5*S.bosses+20*perk(S,'polarbear')+(has(S,'ice')?10:0),homeOf=S=>40+16*S.bosses;
 
 const lots=()=>Array.from({length:8},()=>({}));
@@ -183,10 +196,11 @@ function workerSpeed(S,a,i){
   return k*(tired(a)?.5:1);
 }
 const speed=(S,i)=>crew(S,i).reduce((n,a)=>n+workerSpeed(S,a,i),0)*(1+.3*(S.rooms[i].lv-1))*bonuses(S,i).reduce((a,b)=>a*b.k,1)*(1+.25*perk(S,'eagle'));
-const deal=(S,c)=>Math.round(c*(slotOf(S,'shop')>=0?.85:1)*Math.pow(.8,perk(S,'redbeaver')));
+const deal=(S,c)=>Math.ceil(c*(slotOf(S,'shop')>=0?.85:1)*Math.pow(.8,perk(S,'redbeaver')));
 const builtN=(S,n)=>S.rooms.slice(n*8,n*8+8).filter(r=>r.type).length;
 // higher regions cost more, and visitors pay more there
-const buildCost=(S,n=S.bosses)=>deal(S,n?Math.round((20+25*builtN(S,n))*(1+n*n*.45+n*.55))*10:BUILD_COST[Math.max(0,builtN(S,0)-1)]||0);
+const neat=c=>{const u=c<1000?10:c<1e4?50:100;return Math.round(c/u)*u};
+const buildCost=(S,n=S.bosses)=>deal(S,neat(n?PACE.build(n)*Math.pow(1.22,builtN(S,n)):PACE.build0[Math.max(0,builtN(S,0)-1)]||0));
 // in the very first region the kinds open one by one: how many rooms you need before each
 const EARLY={garden:2,hive:3,shop:4,stage:5,copy:6};
 // what can go on an empty lot in region n: one of each kind. The newest kind always keeps a place, because its boss will ask for it
@@ -194,9 +208,9 @@ const unbuilt=(S,n=S.bosses)=>{const here=S.rooms.slice(n*8,n*8+8),free=here.fil
   if(!free)return[];if(free===1&&k&&!here.some(r=>r.type===k))return[k];
   return unlocked(S).filter(t=>!here.some(r=>r.type===t)&&!(n===0&&(EARLY[t]||0)>8-free)).sort((a,b)=>(ROOMS[b].from||0)-(ROOMS[a].from||0))};
 // above the first region a room can be turned into another kind, for the price of a new one
-const remodelCost=(S,i)=>deal(S,Math.round((60+builtN(S,region(i))*12)*(1+region(i)*.8))*10);
+const remodelCost=(S,i)=>deal(S,neat(PACE.build(region(i))*1.5));
 const couldBe=(S,i)=>region(i)<1?[]:unlocked(S).filter(t=>!S.rooms.slice(region(i)*8,region(i)*8+8).some(r=>r.type===t)).sort((a,b)=>(ROOMS[b].from||0)-(ROOMS[a].from||0));
-const upCost=(S,i)=>deal(S,([0,150,400,800,1500][S.rooms[i].lv]||0)*(1+region(i)*.8));
+const upCost=(S,i)=>deal(S,neat((PACE.up[S.rooms[i].lv]||0)*PACE.upScale(region(i))));
 const jobSecs=(S,s)=>s*(slotOf(S,'shop')>=0?.5:1);
 const openSpot=S=>S.rooms.some(r=>ready(r)&&r.w.length<2);
 
@@ -236,9 +250,12 @@ function missing(S,k){const R=RECIPES[k],m=[];for(const f in R.need)if((S.food[f
 function cook(S,k){
   if(S.cooking)return'One dish at a time.';if(!canLearn(S,k))return'You don’t know where to find everything yet.';if(missing(S,k).length)return'You need more ingredients.';
   const R=RECIPES[k];for(const f in R.need)S.food[f]-=R.need[f];for(const d in R.dish||{})S.dishes[d]-=R.dish[d];
-  const s=R.s/(1+perk(S,'octopus'))/(has(S,'cellar')?1.25:1);S.cooking={k,s,of:s};say('stir');return true;
+  const s=cookTime(S,k);S.cooking={k,s,of:s};say('stir');return true;
 }
-function stir(S){if(!S.cooking)return'';S.cooking.s-=1;say('stir');return true}
+// one tap of help. It counts for more on long jobs, up to a share of the whole job
+function byHand(S,w,k){if(!w)return false;const max=w.of*PACE.byHand;if(w.of>30&&(w.hand||0)>=max)return false;const n=(w.of>30?Math.max(1,w.of*.006):1)*k;w.hand=(w.hand||0)+n;w.s-=n;return true}
+const spent=w=>w&&w.of>30&&(w.hand||0)>=w.of*PACE.byHand;
+function stir(S){return byHand(S,S.cooking,1)&&(say('stir'),true)}
 // put a finished dish outside: somebody who loves it turns up, most likely somebody you have not met
 function setOut(S,k){
   if(!(S.dishes[k]>0))return'';if(S.coming.length+S.gate.filter(g=>g.a).length>=2)return'Look after the animals at the gate first.';
@@ -274,17 +291,20 @@ function exchange(S,inId,outId){ // the two animals trade places
   const i=roomOf(S,outId),o=roomOf(S,inId);if(i<0)return'';rest(S,outId);const r=assign(S,inId,i);if(r!==true)return r;if(o>=0&&o!==i)assign(S,outId,o);return true;
 }
 function rehome(S,id){const a=byId(S,id);if(!a)return'';if(S.animals.length<2)return'You need at least one helper.';rest(S,id);S.animals=S.animals.filter(x=>x!==a);love(S,10);say('home',{a});return true}
+const site=S=>S.rooms.find(r=>r.work&&r.work.new);
 function build(S,i,t){
-  const r=S.rooms[i],n=region(i),c=buildCost(S,n);if(r.type||!unbuilt(S,n).includes(t))return'';if(S.coins<c)return'You need '+c+' coins.';
-  S.coins-=c;const s=jobSecs(S,4+builtN(S,n)*2.5+n*4);S.rooms[i]={type:t,lv:1,w:[],p:0,n:0,work:{new:1,s,of:s}};say('hammer',{i});return true;
+  const r=S.rooms[i],n=region(i),c=buildCost(S,n);if(r.type||!unbuilt(S,n).includes(t))return'';if(site(S))return'The builders are busy. One new room at a time.';if(S.coins<c)return'You need '+c+' coins.';
+  S.coins-=c;const s=buildTime(S,n);S.rooms[i]={type:t,lv:1,w:[],p:0,n:0,work:{new:1,s,of:s}};say('hammer',{i});return true;
 }
+// how long each job will take, for the buttons
+const buildTime=(S,n)=>jobSecs(S,n?PACE.buildSecs(n,builtN(S,n)):PACE.buildSecs0[Math.max(0,builtN(S,0)-1)]||10),upTime=(S,i)=>jobSecs(S,PACE.upSecs[S.rooms[i].lv]*(1+region(i)*.15)),cookTime=(S,k)=>RECIPES[k].s*PACE.cook[RECIPES[k].tier]/(1+perk(S,'octopus'))/(has(S,'cellar')?1.25:1);
 function remodel(S,i,t){
-  const r=S.rooms[i],c=remodelCost(S,i);if(!ready(r)||r.work||S.phase==='cook'||!couldBe(S,i).includes(t))return'';if(S.coins<c)return'You need '+c+' coins.';
-  S.coins-=c;const s=jobSecs(S,20+region(i)*3);S.rooms[i]={type:t,lv:1,w:[],p:0,n:0,work:{new:1,s,of:s}};say('hammer',{i});return true;
+  const r=S.rooms[i],c=remodelCost(S,i);if(site(S))return'The builders are busy. One new room at a time.';if(!ready(r)||r.work||S.phase==='cook'||!couldBe(S,i).includes(t))return'';if(S.coins<c)return'You need '+c+' coins.';
+  S.coins-=c;const s=jobSecs(S,PACE.buildSecs(region(i),0));S.rooms[i]={type:t,lv:1,w:[],p:0,n:0,work:{new:1,s,of:s}};say('hammer',{i});return true;
 }
 function upgrade(S,i){
   const r=S.rooms[i];if(!ready(r)||r.work)return'';if(r.lv>=MAX_LV)return'Already at the top level.';const c=upCost(S,i);if(S.coins<c)return'You need '+c+' coins.';
-  S.coins-=c;const s=jobSecs(S,5*r.lv);r.work={s,of:s};say('hammer',{i});return true;
+  S.coins-=c;const s=upTime(S,i);r.work={s,of:s};say('hammer',{i});return true;
 }
 function swap(S,a,b){ // whole rooms change places, workers and all
   const A=S.rooms[a],B=S.rooms[b];if(a===b)return'';if(A.work||B.work)return'Wait until the building work is done.';
@@ -292,7 +312,7 @@ function swap(S,a,b){ // whole rooms change places, workers and all
 }
 function checkSpots(S){S.rooms.forEach((r,i)=>{if(ready(r)&&!S.spots[r.type+(region(i)||'')]&&inSpot(S,i)){S.spots[r.type+(region(i)||'')]=1;love(S,8);say('spot',{i,t:r.type})}})}
 function pet(S,i){const c=crew(S,i);if(!c.length)return'';let woke=0;for(const a of c){if(a.energy<60){woke++;love(S,a.trait==='cuddly'?3:1)}a.energy=100}say('pet',{i,woke});return true}
-function hurry(S,i){const r=S.rooms[i];if(!r.work)return'';r.work.s-=1+perk(S,'ironram');say('hammer',{i});return true}
+function hurry(S,i){const r=S.rooms[i];if(!r.work)return'';if(!byHand(S,r.work,1+perk(S,'ironram')))return'Your arms are tired! The builders will finish it, or a golden guest can help.';say('hammer',{i});return true}
 function grab(S,id){const d=S.drops.find(o=>o.id===id);if(!d)return'';const v=Math.ceil(d.v*1.25);S.coins+=v;S.drops=S.drops.filter(o=>o!==d);say('coin',{i:d.i,t:'+'+v});return true}
 function buyDecor(S,k){const c=DECOR[k][1];if(S.decor[k])return'';if(S.coins<c)return'You need '+c+' coins.';S.coins-=c;S.decor[k]=1;say('bought');return true}
 function wear(S,kind,id){const key=kind+':'+id,W=S.wear;if(id&&!W.own[key]){const c=WEAR_COST[id];if(S.hearts<c)return'You need '+c+' hearts.';S.hearts-=c;W.own[key]=1;say('bought')}W[kind]=W[kind]===id?'':id;return true}
@@ -326,9 +346,9 @@ function tick(S,dt){
   for(const g of S.gate)g.t+=dt;S.gate=S.gate.filter(g=>!(g.want&&g.t>120)); // a guest with a craving tries again another day
   // visitors walk in, ride the lift, enjoy one room, pay and go home
   const open=S.rooms.map((r,i)=>ready(r)&&r.w.length?i:-1).filter(i=>i>=0);
-  if(S.regulars.length&&open.length){S.visitIn-=dt;if(S.visitIn<=0){
+  if(S.regulars.length&&open.length){S.goldIn=(S.goldIn??90)-dt;S.visitIn-=dt;if(S.visitIn<=0){
     S.visitIn=Math.max(3.2,10-S.regulars.length*.5)/((1+.6*S.bosses)*(1+.25*perk(S,'lion')));
-    if(S.visitors.length<Math.min(26,7+5*S.bosses))S.visitors.push({id:S.id++,kind:pick(S.regulars),to:pick(open),s:'in',t:0})}}
+    S.goldIn=S.goldIn??90;const gold=S.goldIn<=0?1:0;if(gold)S.goldIn=150+Math.random()*120;if(S.visitors.length<Math.min(26,7+5*S.bosses)||gold)S.visitors.push({gold,id:S.id++,kind:pick(S.regulars),to:pick(open),s:'in',t:0})}}
   for(const v of S.visitors){v.t+=dt;
     const up=region(v.to)*5+3-((v.to&7)>>1),ride=Math.min(5,.7+up*.45),walk=left(v.to)?3.2:1.4;
     const len={in:2.2,up:ride,go:walk,stay:jobAt(S,v.to)==='stage'?7:4,back:walk,down:ride,out:2.2}[v.s];
@@ -341,6 +361,13 @@ function tick(S,dt){
   if(S.phase==='play'&&heartsHere(S)>=heartsNeeded(S)&&S.rooms.every(ready)){S.phase='eagle';say('eagle')}
   if(S.phase==='feast'){S.feast+=dt;if(S.feast>9){const n=S.bosses++;S.loveAt=S.love;S.rooms.push(...lots());S.phase='play';S.meal=null;say('done',{n})}}
   S.rate+=(Math.max(0,S.coins-c0)/dt-S.rate)*Math.min(1,dt/60); // coins a second, smoothed over a minute
+}
+// every few minutes a golden guest walks in. Tap them for a hand: they push the longest job along, finish a dish, or tip well
+function goldTap(S,id){
+  const v=S.visitors.find(o=>o.id===id);if(!v||!v.gold)return'';v.gold=0;
+  const jobs=S.rooms.filter(r=>r.work).map(r=>r.work).sort((a,b)=>b.s-a.s),can=[];if(jobs[0]&&jobs[0].s>20)can.push('build','build');if(S.cooking&&S.cooking.s>10)can.push('cook');if(!can.length)can.push('tip');
+  const k=pick(can);let c=0;if(k==='build')jobs[0].s-=jobs[0].of*.2;if(k==='cook')S.cooking.s-=S.cooking.of*.6;if(k==='tip'){c=Math.round(60+S.rate*90);S.coins+=c}
+  love(S,5);say('gold',{k,c});return true;
 }
 const tips=S=>(1+.1*Object.keys(S.decor).length)*(1+.25*perk(S,'gator')); // every decoration makes guests 10% more generous
 function pay(S,v){
@@ -368,13 +395,14 @@ function goal(S){
   const n=S.animals.length,g=S.gate.find(o=>o.a);
   if(g)return n?g.a.name+' would like to move in!':g.a.name+' is hungry. Feed them!';
   if(!n)return'Someone is coming to the gate...';
-  if(S.cooking)return'Tap Stir to cook faster.';
+  if(S.cooking&&!spent(S.cooking))return'Tap Stir to cook faster.';
   if(S.coming.length)return'Something smells good. Who is that?';
-  const site=S.rooms.find(r=>r.work&&r.work.new);if(site)return'Tap the scaffolding to build faster.';
+  const w=site(S);if(w&&!spent(w.work))return'Tap the scaffolding to build faster.';
   const m=known(S),fresh=BOOK.filter(k=>!S.made[k]&&canLearn(S,k,m));
-  if(fresh.some(k=>!missing(S,k).length))return'Cook a new recipe to attract a new animal.';
-  if(unbuilt(S).length&&S.coins>=buildCost(S))return S.bosses?'Build a room in '+placeName(S.bosses)+'.':'Build a room to get a new ingredient.';
+  if(!S.cooking&&fresh.some(k=>!missing(S,k).length))return'Cook a new recipe to attract a new animal.';
+  if(!w&&unbuilt(S).length&&S.coins>=buildCost(S))return S.bosses?'Build a room in '+placeName(S.bosses)+'.':'Build a room to get a new ingredient.';
   if(fresh.length)return'Gather ingredients for '+RECIPES[fresh[0]].name.toLowerCase()+'.';
+  if(w)return'Building the '+ROOMS[w.type].name+'. It carries on while you are away.';
   if(unbuilt(S).length)return'Earn '+buildCost(S)+' coins for the next room.';
   {const q=BOOK.filter(k=>!canLearn(S,k,m)&&within(S,k)).map(k=>lacking(S,k,m)).find(Boolean);if(q)return q}
   return'Earn hearts: '+heartsHere(S)+' of '+heartsNeeded(S)+'. Something big is coming closer.';
@@ -391,4 +419,4 @@ function upgradeSave(O){
   let paid=O.rooms.filter(r=>r.built&&!r.who).length-(O.rooms.some(r=>r.who==='piper')?0:1);if(paid>0)S.coins+=paid*100; // rooms that stood empty are paid back
   return S;
 }
-if(typeof module!=='undefined')module.exports={FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt,unlocked,newRoom,remodel,remodelCost,EARLY,couldBe,within,lacking};
+if(typeof module!=='undefined')module.exports={FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt,unlocked,newRoom,remodel,remodelCost,EARLY,couldBe,within,lacking,site,spent,goldTap,PACE,buildTime,upTime,cookTime};

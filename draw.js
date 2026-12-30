@@ -162,8 +162,8 @@ function drawRoom(S,i,ui){
   if(!ready(r)){
     box(q.x,q.y,q.w,q.h,'#221c33');const col=r.work?'#c98d4a':'#6a5f94';
     for(let x=0;x<q.w;x+=8){box(q.x+x,q.y+1,4,1,col);box(q.x+x,fy-2,4,1,col)}
-    if(r.work){const k=1-r.work.s/r.work.of;for(let a=6;a<q.w-4;a+=18)box(q.x+a,q.y+4,2,q.h-6,'#8a6238');box(q.x+3,q.y+14,q.w-6,2,'#a8743a');box(q.x+6,fy-9,q.w-12,4,'#120f24');box(q.x+6,fy-9,Math.round((q.w-12)*k),4,'#ffd84a')}
-    else{txt('BUILD',q.x+q.w/2,q.y+7,'#d8ccff','center');const cost=String(ui.cost[i>>3]);coin(q.x+q.w/2-cost.length*4-5,q.y+19);txt(cost,q.x+q.w/2+4,q.y+18,S.coins>=ui.cost[i>>3]?'#ffd84a':'#9a8fc4','center')}
+    if(r.work){const k=1-r.work.s/r.work.of;for(let a=6;a<q.w-4;a+=18)box(q.x+a,q.y+4,2,q.h-6,'#8a6238');box(q.x+3,q.y+14,q.w-6,2,'#a8743a');box(q.x+6,fy-9,q.w-12,4,'#120f24');box(q.x+6,fy-9,Math.round((q.w-12)*k),4,'#ffd84a');txt(clock(r.work.s),q.x+q.w/2,q.y+4,'#fff4dc','center','#221c33')}
+    else{txt('BUILD',q.x+q.w/2,q.y+7,'#d8ccff','center');const cost=big(ui.cost[i>>3]);coin(q.x+q.w/2-cost.length*4-5,q.y+19);txt(cost,q.x+q.w/2+4,q.y+18,S.coins>=ui.cost[i>>3]?'#ffd84a':'#9a8fc4','center')}
     if(ui.sel===i)frame(q,'#ffd84a');return}
   const j=jobAt(S,i),R=ROOMS[r.type],team=crew(S,i);
   box(q.x,q.y,q.w,q.h,PAINT[r.type]);c.fillStyle='rgba(0,0,0,.13)';for(let x=9;x<q.w;x+=12)c.fillRect(q.x+x,q.y,1,q.h);c.fillStyle='rgba(0,0,0,.22)';c.fillRect(q.x,q.y,q.w,10);
@@ -176,7 +176,7 @@ function drawRoom(S,i,ui){
     if(zz)txt('z',ax+9,Math.round(ay-5-(tt*.7%1)*3),'#d8e8ff')});
   if(!team.length)txt('NOBODY',q.x+4,q.y+17,'#d8c8e8');
   if(inSpot(S,i)){const a=q.x+q.w-9,b=q.y+1;box(a+3,b,1,7,'#ffd84a');box(a,b+3,7,1,'#ffd84a');box(a+2,b+1,3,5,'#ffd84a');box(a+1,b+2,5,3,'#ffd84a')}
-  for(let k=1;k<r.lv;k++)box(q.x+q.w-3-k*4,q.y+11,3,3,'#ffd84a');
+  for(let k=1;k<Math.min(r.lv,6);k++)box(q.x+q.w-3-k*4,q.y+11,3,3,r.lv-5>=k?'#ff8fc0':'#ffd84a'); // gold squares to level 6, then they turn pink one by one
   box(q.x,fy-1,Math.round(q.w*(r.p||0)),1,S.phase==='cook'?'#ff9a4a':'#fff4dc'); // the thin bar along the floor is this job's progress
   if(S.phase==='cook'&&region(i)===S.bosses){const k=(S.meal[i&7]||0)/dishCycles(S);box(q.x+22,q.y+12,q.w-48,3,'#120f24');box(q.x+22,q.y+12,Math.round((q.w-48)*k),3,k>=1?'#9fe08a':'#ffd84a')}
   if(r.work){const k=1-r.work.s/r.work.of;box(q.x+3,q.y+11,20,3,'#120f24');box(q.x+3,q.y+11,Math.round(20*k),3,'#6fd0ff')}
@@ -192,6 +192,7 @@ function visitorAt(v){
   const q=LAY.rooms[v.to],fy=q.y+q.h,lift=LAY.shaft+1,g=LAY.ground,tx=q.x+Math.round(q.w*.42)+(v.id%3)*5,m=(a,b)=>a+(b-a)*v.k;
   switch(v.s){case'in':return[m(W+4,lift),g,0];case'up':return[lift,m(g,fy),0,1];case'go':return[m(lift,tx),fy,0];case'stay':return[tx,fy,0,1];case'back':return[m(tx,lift),fy,1];case'down':return[lift,m(fy,g),1,1];default:return[m(lift,W+4),g,1]}
 }
+const clock=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+m+'m':m?m+'m '+(s%60)+'s':s+'s'};
 const floats=[];
 function drawAll(S,ui,dt){
   blink+=dt;c.setTransform(Z,0,0,Z,0,0);c.imageSmoothingEnabled=false;
@@ -227,7 +228,7 @@ function drawAll(S,ui,dt){
   if(S.cooking||S.coming.length){const x=mx+12,k=blink*1.2%1;box(x,g-3,11,3,'#ff8a3a');box(x+(Math.floor(blink*8)%2?2:5),g-4,3,2,'#ffcf4a');box(x-1,g-11,13,8,'#4a4e62');box(x-2,g-12,15,2,'#7a8098');
     for(const o of[0,.5]){const q=(k+o)%1;c.globalAlpha=1-q;box(Math.round(x+3+o*8),Math.round(g-15-q*10),3,2,'#fff4dc');c.globalAlpha=1}}
   // visitors
-  for(const v of S.visitors){const[x,y,f,still]=visitorAt(v);if(y<-4||y>H+22)continue;if(v.s==='up'||v.s==='down'){box(L.shaft,Math.round(y),15,2,'#c98d4a')}wild(v.kind,x,y,!!f,still?0:v.t);if(v.s==='stay'&&v.t>1)heart(x+3,y-20-Math.floor(blink*3)%2,'#ff8fc0')}
+  for(const v of S.visitors){const[x,y,f,still]=visitorAt(v);if(y<-4||y>H+22)continue;if(v.s==='up'||v.s==='down'){box(L.shaft,Math.round(y),15,2,'#c98d4a')}wild(v.kind,x,y,!!f,still?0:v.t);if(v.gold){const k=Math.floor(blink*5)%2;star(x+2+k,y-24-k,'#ffd84a');box(x-3,y-4-k*3,1,1,'#fff8b0');box(x+13,y-10+k*3,1,1,'#fff8b0');txt('TAP',x+6,y-34,'#ffd84a','center','#17132c')}else if(v.s==='stay'&&v.t>1)heart(x+3,y-20-Math.floor(blink*3)%2,'#ff8fc0')}
   for(const d of S.drops){const[x,y]=dropAt(d);coin(x,y-(d.t<.4?Math.sin(d.t/.4*Math.PI)*7:Math.floor(blink*3+d.id)%2))}
   drawBoss(S,L,g);
   for(const f of floats){f.t+=dt;c.globalAlpha=Math.max(0,Math.min(1,(1.3-f.t)*3));const y=Math.round(f.y+g-f.g-f.t*13);if(f.k==='heart')heart(f.x,y,'#ff8fc0');else if(f.k==='food'){foodIcon(c,f.f,f.x-4,y);if(f.n>1)txt('x2',f.x+7,y+1,'#fff4dc','left','#17132c')}else txt(f.s,Math.round(f.x),y,f.col,'center','#17132c');c.globalAlpha=1}
