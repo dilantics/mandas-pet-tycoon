@@ -48,6 +48,26 @@ const FOOD_ART={
   petal:[{a:'#ff8fc0',b:'#ffd84a',c:'#ffc0dc'},'...aa....|..acca...|.aa.caaa.|acaabbaca|acaabbaca|.aa.caaa.|..acca...|...aa....'],
   pumpkin:[{a:'#f07820',b:'#c85810',c:'#4c8840'},'....cc...|....c....|.aabaaba.|aabaaabaa|aabaaabaa|aabaaabaa|.abaaaba.|..bbbbb..'],
   berry:[{a:'#c02858',b:'#ff6a90',c:'#5a9450'},'....c....|..c.cc...|..aac....|.abaaaaa.|.aaaabaa.|..aaaaaaa|...aa.aa.|.........'],
+  flour:[{a:'#f4ead8',b:'#c8b898',c:'#a8743a'},'..aaaaa..|...bbb...|..aaaaa..|.aaaaaab.|.aacccab.|.aacccab.|.aaaaaab.|..bbbbb..'],
+  oats:[{a:'#e0b860',b:'#a87c30',c:'#8a9a40'},'...a.a...|..aabaa..|..baaab..|..aabaa..|..baaab..|...aba...|....c....|....c....'],
+  tea:[{a:'#5aa048',b:'#8fd070',c:'#38702c'},'....a....|...aba...|...aba.c.|.c.aba.cc|cc.aba.c.|.ccaaacc.|..ccacc..|....c....'],
+  rice:[{a:'#ffffff',b:'#d0dce8',c:'#3a68b0',d:'#24488a'},'...aaa...|..aabaa..|.aabaaba.|aabaabaab|ccccccccc|.ccccccd.|..ccccd..|...ddd...'],
+  cress:[{a:'#6cc050',b:'#a8e080',c:'#3f8038'},'.aa...aa.|abaa.aaba|aaaa.aaaa|.aacacaa.|...cac...|.aa.c.aa.|.abaccba.|....c....'],
+  lotus:[{a:'#f0dcc0',b:'#b08c68',c:'#8a6848'},'..aaaaa..|.aabaaba.|aaaaaaaaa|abaacaaba|abaacaaba|aaaaaaaaa|.aabaaba.|..ccccc..'],
+  cheese:[{a:'#ffd048',b:'#d89c20',c:'#fff0a0'},'......cc.|....ccaa.|..ccaaaaa|ccaaaaaaa|aaabbaaaa|aaabbaaba|aaaaaaaaa|bbbbbbbbb'],
+  pickle:[{a:'#6a9a30',b:'#a0c850',c:'#40661c'},'......aa.|....aaba.|...aabaac|..abaaac.|.aaabac..|aabaac...|abaac....|.ccc.....'],
+  jam:[{a:'#c02848',b:'#ff7088',c:'#e8dcc0',d:'#80142c'},'.ccccccc.|..ccccc..|.aaaaaaa.|.abaaaad.|.acccccd.|.acccccd.|.abaaaad.|..ddddd..'],
+  royal:[{a:'#ffe8a0',b:'#fffbe0',c:'#a060d0',d:'#7038a0'},'..c.c.c..|..ccccc..|.aaaaaaa.|.abbaaac.|.abaaaac.|.aaaaaac.|.aaaaacc.|..ddddd..'],
+  seaweed:[{a:'#2f8a5a',b:'#58c088',c:'#1c5a3c'},'.a...b...|.ab..bb.a|..a.b..aa|..aab.aa.|.ca.bba..|.c..ab.c.|..c.ac.c.|...cacc..'],
+  pearl:[{a:'#f4f0ff',b:'#ffffff',c:'#b8b0d8',d:'#ffc0dc'},'.........|...aaa...|..abbaa..|.abbaaad.|.abaaaad.|.aaaaadc.|..aaddc..|...ccc...'],
+  mushroom:[{a:'#d84838',b:'#fff4e0',c:'#c8b090'},'...aaa...|..abbaa..|.aabbaba.|aaaaaaaaa|abbaaabba|...bbb...|...bbc...|..bbbcc..'],
+  juniper:[{a:'#4a58a8',b:'#8898e0',c:'#3f7050'},'....c....|.cc.c.cc.|..cccc...|.aa.c.aa.|abaacabaa|aaaa.aaaa|.aabaaaa.|...aaa...'],
+  ice:[{a:'#a8e0f8',b:'#e8faff',c:'#68b0d8'},'..bbbbbb.|.bbbbbba.|aaaaaaaca|abbaaaaca|abaaaaaca|aaaaaaaca|aaaaaaac.|cccccccc.'],
+  snowberry:[{a:'#f4f8ff',b:'#b8c8e0',c:'#5a9450'},'....c....|.cc.cc...|..aac.aa.|.aaabaaab|.aaabaaab|..bbaabb.|...aaab..|....bb...'],
+  star:[{a:'#ffe04a',b:'#fff8b0',c:'#e0a020'},'....a....|...aba...|...aba...|aaabbbaaa|.aabbbac.|..aabac..|..aacaa..|.aa...ac.'],
+  moon:[{a:'#f0f0ff',b:'#a8b0e0',c:'#6870b0'},'...aaa...|.aaab....|.aab.....|aaab.....|aaab.....|.aab....a|.aaabbba.|...aaac..'],
+  pepper:[{a:'#e83020',b:'#ff8060',c:'#4c9840'},'.....cc..|....cc...|...aaa...|..abaaa..|..abaaa..|..aaaa...|.aaaa....|aaa......'],
+  spice:[{a:'#a84818',b:'#e07830',c:'#d8c8a8',d:'#8a7858'},'.........|...bbb...|..babab..|.abbabba.|ccccccccc|.cccccd..|..cccdd..|...ddd...'],
 };
 function foodIcon(g,f,x,y,s){const A=FOOD_ART[f];if(A)rows(g,A[1].split('|'),A[0],Math.round(x),Math.round(y),s||1)}
 function dressed(el){const b=el.getContext('2d');el.width=24;el.height=28;manda(9,27,false,b,S&&S.wear)}
@@ -98,7 +118,8 @@ function paintHills(){
   g.fillStyle='#24485a55';g.fillRect(0,0,W,H);const p=g.getImageData(0,0,1,1).data;HILL_MIX=`rgb(${p[0]},${p[1]},${p[2]})`;
 }
 // ---------- rooms ----------
-const PAINT={oven:'#6b3b2c',dig:'#4b3425',coop:'#5f5b38',shop:'#4e4030',hive:'#6e5424',garden:'#2c5a3a',stage:'#563f66',copy:'#6b3838'};
+const PAINT={oven:'#6b3b2c',dig:'#4b3425',coop:'#5f5b38',shop:'#4e4030',hive:'#6e5424',garden:'#2c5a3a',stage:'#563f66',copy:'#6b3838',
+  mill:'#6a5a44',tea:'#3e5a40',pond:'#2a5a5c',cellar:'#5c4a30',jam:'#6a3048',tide:'#24506e',den:'#46364e',ice:'#40688a',stars:'#262a5a',grill:'#5a2e24'};
 function props(j,x,y,t,r,busy){ // furniture, standing on y, right side of the room starting at x
   const on=busy&&Math.floor(t*5)%2;
   if(j==='oven'){box(x,y-18,24,18,'#8a4a38');box(x+3,y-12,18,9,'#1c1410');box(x+4,y-5,16,2,'#ff8a3a');box(x+(on?7:9),y-8,7,3,'#ffcf4a');box(x+15,y-21,5,3,'#6e3628');if(busy){const k=t*.8%1;c.globalAlpha=1-k;box(x+16,Math.round(y-22-k*6),3,2,'#d8c8b8');c.globalAlpha=1}}
@@ -108,6 +129,16 @@ function props(j,x,y,t,r,busy){ // furniture, standing on y, right side of the r
   if(j==='hive'){const n=r.full||0;for(let i=0;i<6;i++){const a=x+(i%3)*8,b=y-(i>2?9:0);box(a,b-7,6,7,i<n?'#ffc428':'#8a7038');box(a,b-8,6,1,'#fff0b8');if(i<n)box(a+2,b-4,2,2,'#fff0b8')}box(x-1,y-9,24,1,'#3c2c14')}
   if(j==='garden')for(let i=0;i<4;i++){const a=x+i*6;box(a+1,y-6,1,6,'#8fdc6a');box(a-1,y-4,5,1,'#6cc050');box(a,y-9,3,3,['#ff6a4a','#ffb03a'][i%2]);if(on)box(a,y-12,1,1,'#9fd8ff')}
   if(j==='stage'){box(x-26,y-3,50,3,'#a8743a');box(x+4,y-13,2,10,'#d8c8a0');box(x+8,y-17,2,14,'#d8c8a0');box(x+12,y-11,2,8,'#d8c8a0');if(busy){const k=t%1.4;box(Math.round(x-6+k*5),Math.round(y-16-k*7),1,5,'#ffe08a');box(Math.round(x-8+k*5),Math.round(y-12-k*7),3,2,'#ffe08a')}}
+  if(j==='mill'){const k=busy?Math.floor(t*4)%2:0;box(x+7,y-16,14,16,'#c8b898');box(x+6,y-18,16,3,'#8a4a38');box(x+12,y-6,5,6,'#5b3f25');if(k){box(x+4,y-22,20,2,'#fff4dc');box(x+13,y-31+9,2,18,'#fff4dc')}else for(let i=-8;i<9;i+=2){box(x+13+i,y-13+i,3,2,'#fff4dc');box(x+13-i,y-13+i,3,2,'#fff4dc')}box(x,y-5,6,5,'#f4ead8');box(x+1,y-6,4,1,'#c8b898')}
+  if(j==='tea'){box(x,y-6,24,2,'#a8743a');box(x+2,y-4,2,4,'#7a5230');box(x+20,y-4,2,4,'#7a5230');box(x+5,y-13,9,7,'#d8e8d0');box(x+14,y-11,3,2,'#d8e8d0');box(x+7,y-15,5,2,'#7ab868');box(x+18,y-9,4,3,'#fff4dc');box(x,y-24,24,2,'#c03a34');for(const a of[2,10,18])box(x+a,y-22,4,4,'#ffb84a');if(busy){const k=t*.7%1;c.globalAlpha=1-k;box(x+9,Math.round(y-17-k*4),2,2,'#fff');c.globalAlpha=1}}
+  if(j==='pond'){box(x-4,y-4,30,4,'#3a9ac0');box(x-4,y-4,30,1,'#8fd8f0');for(const[a,k]of[[-2,0],[8,1],[18,0]]){box(x+a,y-5-(on&&k?1:0),7,2,'#5ab050')}box(x+9,y-9-(on?1:0),5,4,'#ff9ac8');box(x+11,y-10-(on?1:0),1,3,'#ffe0f0');for(const a of[1,22]){box(x+a,y-17,1,13,'#6cc050');box(x+a-1,y-18,3,5,'#8a5a30')}}
+  if(j==='cellar'){box(x-1,y-11,26,2,'#8a6238');box(x-1,y-2,26,2,'#8a6238');for(const[a,b]of[[0,2],[9,2],[18,2],[4,11],[13,11]]){box(x+a,y-b-6,7,6,'#ffd048');box(x+a,y-b-6,7,1,'#fff0a0');box(x+a+2,y-b-4,2,2,'#d89c20')}if(on)box(x+20,y-20,2,2,'#fff0a0')}
+  if(j==='jam'){box(x+2,y-4,20,4,'#4a3a3a');box(x+4,y-3,16,2,on?'#ffcf4a':'#ff8a3a');box(x+3,y-13,18,9,'#8a8f9a');box(x+2,y-14,20,2,'#c8ccd4');box(x+5,y-13,14,2,'#e03058');if(busy){box(x+7+(on?5:0),y-16,3,2,'#ff7088');box(x+13-(on?4:0),y-19,2,2,'#ff7088')}box(x-7,y-7,6,7,'#c02848');box(x-7,y-8,6,2,'#e8dcc0')}
+  if(j==='tide'){box(x-6,y-3,32,3,'#d8c088');box(x-3,y-6,25,4,'#48a8d8');box(x-3+(on?2:0),y-7,9,1,'#c8f0ff');box(x+11-(on?2:0),y-7,8,1,'#c8f0ff');box(x+19,y-10,7,8,'#6a7080');box(x+3,y-15,2,10,'#2f8a5a');box(x+1+(on?1:0),y-18,2,5,'#58c088');box(x+9,y-12,2,7,'#2f8a5a');box(x+13,y-4,5,2,'#ff8a6a');box(x+15,y-6,1,5,'#ff8a6a')}
+  if(j==='den'){for(const[a,h,w,col]of[[0,10,9,'#d84838'],[9,18,12,'#8a68c8'],[18,8,8,'#d84838']]){box(x+a+(w>>1)-1,y-h+3,3,h-3,'#f4ead8');box(x+a,y-h,w,4,col);box(x+a+2,y-h-2,w-4,2,col);box(x+a+2,y-h+1,2,1,'#fff')}if(on){box(x+4,y-16,1,1,'#c8ffb0');box(x+22,y-14,1,1,'#c8ffb0')}}
+  if(j==='ice'){for(const[a,b]of[[0,0],[9,0],[18,0],[4,8],[13,8]]){box(x+a,y-8-b,8,8,'#a8e0f8');box(x+a,y-8-b,8,1,'#e8faff');box(x+a+1,y-6-b,1,3,'#fff');box(x+a+7,y-7-b,1,7,'#68b0d8')}for(const a of[2,8,20])box(x+a,y-22,2,a%3+3,'#c8f0ff');if(on)box(x+1,y-13,2,2,'#fff')}
+  if(j==='stars'){for(const[a,b,k]of[[-8,20,0],[-1,15,1],[5,22,0],[20,20,1]])if(Math.floor(t*2+k)%2)box(x+a,y-b,2,2,'#ffe04a');box(x+9,y-7,2,7,'#8a6238');box(x+5,y-3,2,3,'#8a6238');box(x+14,y-3,2,3,'#8a6238');box(x+6,y-5,9,2,'#8a6238');for(let i=0;i<5;i++)box(x+3+i*4,y-9-i*2,6,4,i>3?'#ffd84a':'#c8ccd4')}
+  if(j==='grill'){box(x+1,y-10,22,6,'#3a3a44');box(x+1,y-11,22,1,'#8a8f9a');box(x+3,y-4,2,4,'#3a3a44');box(x+19,y-4,2,4,'#3a3a44');for(let i=0;i<4;i++)box(x+3+i*5,y-9,3,2+(i+(on?1:0))%2,'#ff7a2a');for(const a of[3,9,15]){box(x+a,y-13,5,2,a===9?'#6cc050':'#e83020')}if(busy){const k=t*.8%1;c.globalAlpha=(1-k)*.8;box(x+11,Math.round(y-17-k*5),4,2,'#c8c0c8');c.globalAlpha=1}}
   if(j==='copy'){box(x+2,y-17,20,15,'#a8683a');box(x+4,y-15,16,11,'#cfe8f8');box(x+6+(on?2:0),y-12,5,2,'#fff')}
 }
 // each region's own colours: planks, grass on the planks, roof, boss room wall
@@ -136,7 +167,7 @@ function drawRoom(S,i,ui){
     if(ui.sel===i)frame(q,'#ffd84a');return}
   const j=jobAt(S,i),R=ROOMS[r.type],team=crew(S,i);
   box(q.x,q.y,q.w,q.h,PAINT[r.type]);c.fillStyle='rgba(0,0,0,.13)';for(let x=9;x<q.w;x+=12)c.fillRect(q.x+x,q.y,1,q.h);c.fillStyle='rgba(0,0,0,.22)';c.fillRect(q.x,q.y,q.w,10);
-  txt(R.name.toUpperCase(),q.x+3,q.y+1,'#fff4dc');
+  txt(R.sign||R.name.toUpperCase(),q.x+3,q.y+1,'#fff4dc');
   const busy=team.some(a=>!tired(a))&&(!!j||S.phase==='cook');
   props(r.type==='copy'&&j?j:r.type,q.x+q.w-27,fy,t,{full:Math.ceil((S.food.honey||0)/capOf(S,'honey')*6)},busy);
   team.forEach((a,n)=>{const zz=tired(a),go=busy&&!zz,tt=t+n*1.7,bob=go?Math.floor(tt*4)%2:0,ax=q.x+4+n*18+(go?Math.round(Math.sin(tt*1.3)*2):0),ay=fy-SPR[a.sp].r.length-bob+1;
@@ -147,7 +178,7 @@ function drawRoom(S,i,ui){
   if(inSpot(S,i)){const a=q.x+q.w-9,b=q.y+1;box(a+3,b,1,7,'#ffd84a');box(a,b+3,7,1,'#ffd84a');box(a+2,b+1,3,5,'#ffd84a');box(a+1,b+2,5,3,'#ffd84a')}
   for(let k=1;k<r.lv;k++)box(q.x+q.w-3-k*4,q.y+11,3,3,'#ffd84a');
   box(q.x,fy-1,Math.round(q.w*(r.p||0)),1,S.phase==='cook'?'#ff9a4a':'#fff4dc'); // the thin bar along the floor is this job's progress
-  if(S.phase==='cook'){const k=(S.meal[r.type]||0)/dishCycles(S);box(q.x+22,q.y+12,q.w-48,3,'#120f24');box(q.x+22,q.y+12,Math.round((q.w-48)*k),3,k>=1?'#9fe08a':'#ffd84a')}
+  if(S.phase==='cook'&&region(i)===S.bosses){const k=(S.meal[i&7]||0)/dishCycles(S);box(q.x+22,q.y+12,q.w-48,3,'#120f24');box(q.x+22,q.y+12,Math.round((q.w-48)*k),3,k>=1?'#9fe08a':'#ffd84a')}
   if(r.work){const k=1-r.work.s/r.work.of;box(q.x+3,q.y+11,20,3,'#120f24');box(q.x+3,q.y+11,Math.round(20*k),3,'#6fd0ff')}
   // choosing a room for somebody: show how well they would do here, out of 5
   const who=S.placing&&byId(S,S.placing);

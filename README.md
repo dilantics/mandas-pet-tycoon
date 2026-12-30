@@ -1,6 +1,6 @@
 # Manda's Pet Tycoon
 
-Rescue Tycoon: a cozy pixel-art game where Manda runs an animal sanctuary in a tower that never stops growing. Rooms make ingredients, recipes attract new animals, and every animal has skills and a dream job. Each region of 8 rooms ends with a hungry boss, who moves in on a two-room floor of its own once it is fed.
+Rescue Tycoon: a cozy pixel-art game where Manda runs an animal sanctuary in a tower that never stops growing. 18 kinds of rooms, unlocked region by region, make 34 ingredients. Recipes attract new animals, and every animal has skills and a dream job. Each region of 8 rooms ends with a hungry boss, who moves in on a two-room floor of its own once it is fed.
 
 There is no build step. Serve the folder and open it: `python3 -m http.server 8000`
 

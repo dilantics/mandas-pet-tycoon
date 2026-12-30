@@ -4,7 +4,9 @@
 
 // ---------- ingredients. Each room makes one, and a second, rarer one from level 3 ----------
 const FOODS={pie:'Pie',truffle:'Truffle',egg:'Egg',syrup:'Maple syrup',honey:'Honey',carrot:'Carrot',seed:'Seeds',
-  butter:'Butter',salt:'Rock salt',cream:'Fresh cream',nut:'Walnut',petal:'Petals',pumpkin:'Pumpkin',berry:'Berries'};
+  butter:'Butter',salt:'Rock salt',cream:'Fresh cream',nut:'Walnut',petal:'Petals',pumpkin:'Pumpkin',berry:'Berries',
+  flour:'Flour',oats:'Oats',tea:'Tea leaves',rice:'Rice',cress:'Watercress',lotus:'Lotus root',cheese:'Cheese',pickle:'Pickles',jam:'Jam',royal:'Royal jelly',
+  seaweed:'Seaweed',pearl:'Pearl sugar',mushroom:'Mushrooms',juniper:'Juniper berries',ice:'Clear ice',snowberry:'Snowberries',star:'Star candy',moon:'Moon milk',pepper:'Hot peppers',spice:'Smoky spice'};
 const CAP=20,PIE_CAP=80,RARE_LV=3;
 // ---------- rooms ----------
 const ROOMS={
@@ -16,8 +18,20 @@ const ROOMS={
   garden:{name:'Garden',skill:'grow',t:8.5,makes:'carrot',rare:'pumpkin',job:'Grows carrots.',spot:'next door to the Hive, away from the Dig Site'},
   stage:{name:'Stage',skill:'show',t:9,makes:'seed',rare:'berry',job:'Earns seeds and 1 heart a song. Guests stay longer and leave extra hearts.',spot:'on the top floor of a region, away from the Workshop'},
   copy:{name:'Copycat',skill:'show',t:5,makes:null,rare:null,job:'Makes whatever the room to its right makes.',spot:'in the left column, beside a working room'},
+  // one more kind of room opens with every new region. from = the first region it can be built in
+  mill:{from:1,name:'Flour Mill',sign:'MILL',skill:'build',t:9,makes:'flour',rare:'oats',job:'Grinds flour. Every Pie Oven works 20% faster.',spot:'next door to a Pie Oven'},
+  tea:{from:2,name:'Tea House',sign:'TEA',skill:'cook',t:9,makes:'tea',rare:'rice',job:'Dries tea leaves. Rooms next door stay awake longer.',spot:'next door to a Stage or on the top floor of a region'},
+  pond:{from:3,name:'Lily Pond',sign:'POND',skill:'care',t:9,makes:'cress',rare:'lotus',job:'Grows watercress. Visitors here leave 3 hearts.',spot:'on the bottom floor of a region'},
+  cellar:{from:4,name:'Cheese Cellar',sign:'CHEESE',skill:'cook',t:9.5,makes:'cheese',rare:'pickle',job:'Ages cheese. Dishes cook 25% faster.',spot:'on the bottom floor of a region'},
+  jam:{from:5,name:'Jam Kitchen',sign:'JAM',skill:'grow',t:9.5,makes:'jam',rare:'royal',job:'Boils jam. Guests with a craving pay 50% more.',spot:'next door to a Hive'},
+  tide:{from:6,name:'Tide Pool',sign:'TIDE',skill:'dig',t:9.5,makes:'seaweed',rare:'pearl',job:'Gathers seaweed, and coins that wash up each time.',spot:'on the bottom floor of a region'},
+  den:{from:7,name:'Shroom Den',sign:'SHROOMS',skill:'grow',t:9.5,makes:'mushroom',rare:'juniper',job:'Grows mushrooms. Rooms next door work 15% faster.',spot:'next door to a Dig Site'},
+  ice:{from:8,name:'Ice House',sign:'ICE',skill:'build',t:10,makes:'ice',rare:'snowberry',job:'Cuts clear ice. Shelves hold 10 more of everything.',spot:'on the top floor of a region'},
+  stars:{from:9,name:'Star Deck',sign:'STARS',skill:'show',t:10,makes:'star',rare:'moon',job:'Catches star candy, and 3 hearts each time.',spot:'on the top floor of a region'},
+  grill:{from:10,name:'Grill Pit',sign:'GRILL',skill:'cook',t:10,makes:'pepper',rare:'spice',job:'Roasts hot peppers. Visitors here pay double.',spot:'next door to a Garden'},
 };
 const TYPES=Object.keys(ROOMS);
+const unlocked=S=>TYPES.filter(t=>(ROOMS[t].from||0)<=S.bosses),newRoom=n=>TYPES.find(t=>ROOMS[t].from===n);
 const SKILLS={cook:'Cooking',dig:'Digging',care:'Caring',build:'Building',grow:'Growing',show:'Performing'};
 // ---------- animals: species -> [name, the job most of them dream of, rarity 0-4] ----------
 const SPECIES={
@@ -37,24 +51,45 @@ const TRAITS={
 const NICK='Biscuit Maple Pepper Juniper Waffles Clover Nugget Pickle Hazel Mochi Bramble Olive Peanut Sunny Ziggy Willow Tater Ginger Button Marble Acorn Dumpling Fern Noodle Pumpkin Skipper Beans Cricket Honey Rusty Poppy Moss Tofu Bandit Daisy Fig Gus Ollie Pip Sage Toast Winnie Cocoa Domino'.split(' ');
 // ---------- recipes, simple to complicated. need = ingredients, dish = finished dishes that go in too, loves = who comes running for it ----------
 const RECIPES={
-  platter:{name:'Pie platter',tier:1,s:5,need:{pie:4},loves:'dex piper crab goat frog rooster'},
-  eggs:{name:'Scrambled eggs',tier:1,s:5,need:{egg:2,pie:1},loves:'chicken porcupine pigeon hermit'},
-  toast:{name:'Truffle toast',tier:1,s:5,need:{truffle:2,pie:1},loves:'hedgehog armadillo dungbeetle slug'},
-  soup:{name:'Carrot soup',tier:1,s:6,need:{carrot:3},loves:'spitllama snail archerfish squid'},
-  buns:{name:'Honey buns',tier:1,s:6,need:{honey:2,pie:2},loves:'hive hummingbird dragonfly pufferfish'},
-  twists:{name:'Maple twists',tier:1,s:6,need:{syrup:2,pie:2},loves:'beaver woodpecker rhino macpeng'},
-  crackers:{name:'Seed crackers',tier:1,s:6,need:{seed:3,pie:1},loves:'songbird goose penguin scorpion'},
-  custard:{name:'Honey custard',tier:2,s:9,need:{egg:3,honey:2},loves:'fox axolotl jellyfish pelican'},
-  pancakes:{name:'Maple pancakes',tier:2,s:9,need:{egg:2,syrup:3,pie:2},loves:'otter seaturtle pipaw orangutan'},
-  cake:{name:'Carrot cake',tier:2,s:10,need:{carrot:3,egg:2,honey:2},loves:'elephant toucan mantis'},
-  omelette:{name:'Truffle omelette',tier:2,s:9,need:{truffle:3,egg:3,pie:1},loves:'owl wolf swordfish cobra'},
-  granola:{name:'Toasted granola',tier:2,s:9,need:{seed:3,honey:2,syrup:2},loves:'redsquirrel cat shrimp mrfreeze'},
-  tart:{name:'Berry tart',tier:3,s:13,need:{berry:3,butter:1,honey:2,egg:2},loves:'parrot chameleon peacock glassfrog'},
-  brittle:{name:'Salted walnut brittle',tier:3,s:13,need:{nut:3,salt:2,syrup:3,butter:1},loves:'raccoon gorilla octopus tiger'},
-  pumpkin:{name:'Spiced pumpkin pie',tier:3,s:14,need:{pumpkin:2,cream:2,egg:2,syrup:2,pie:3},loves:'kangaroo bearcub caterpillar bat'},
-  potpie:{name:'Garden pot pie',tier:3,s:14,need:{pumpkin:1,carrot:4,truffle:3,salt:1,butter:1,pie:4},loves:'falcon hammerhead anglerfish dolphin'},
-  sundae:{name:'Meadow sundae',tier:4,s:18,need:{cream:3,petal:3,berry:2,nut:2},dish:{granola:1},loves:'orca eel goldfish mamaduck'},
-  layer:{name:'Hill Country layer cake',tier:4,s:20,need:{cream:2,butter:2,petal:2,berry:2},dish:{custard:1,cake:1},loves:'luckycat goldeagle phoenix'},
+  platter:{name:'Pie platter',tier:1,s:5,need:{pie:4},loves:'dex piper crab goat frog'},
+  eggs:{name:'Scrambled eggs',tier:1,s:5,need:{egg:2,pie:1},loves:'chicken rooster pigeon'},
+  toast:{name:'Truffle toast',tier:1,s:5,need:{truffle:2,pie:1},loves:'hedgehog armadillo'},
+  soup:{name:'Carrot soup',tier:1,s:6,need:{carrot:3},loves:'spitllama archerfish'},
+  buns:{name:'Honey buns',tier:1,s:6,need:{honey:2,pie:2},loves:'hive hummingbird'},
+  twists:{name:'Maple twists',tier:1,s:6,need:{syrup:2,pie:2},loves:'beaver woodpecker'},
+  crackers:{name:'Seed crackers',tier:1,s:6,need:{seed:3,pie:1},loves:'songbird goose'},
+  custard:{name:'Honey custard',tier:2,s:9,need:{egg:3,honey:2},loves:'fox axolotl'},
+  pancakes:{name:'Maple pancakes',tier:2,s:9,need:{egg:2,syrup:3,pie:2},loves:'otter seaturtle'},
+  cake:{name:'Carrot cake',tier:2,s:10,need:{carrot:3,egg:2,honey:2},loves:'elephant toucan'},
+  omelette:{name:'Truffle omelette',tier:2,s:9,need:{truffle:3,egg:3,pie:1},loves:'owl wolf'},
+  granola:{name:'Toasted granola',tier:2,s:9,need:{seed:3,honey:2,syrup:2},loves:'redsquirrel cat'},
+  tart:{name:'Berry tart',tier:3,s:13,need:{berry:3,butter:1,honey:2,egg:2},loves:'parrot peacock'},
+  brittle:{name:'Salted walnut brittle',tier:3,s:13,need:{nut:3,salt:2,syrup:3,butter:1},loves:'raccoon gorilla'},
+  pumpkin:{name:'Spiced pumpkin pie',tier:3,s:14,need:{pumpkin:2,cream:2,egg:2,syrup:2,pie:3},loves:'kangaroo bat'},
+  potpie:{name:'Garden pot pie',tier:3,s:14,need:{pumpkin:1,carrot:4,truffle:3,salt:1,butter:1,pie:4},loves:'falcon hammerhead'},
+  sundae:{name:'Meadow sundae',tier:4,s:18,need:{cream:3,petal:3,berry:2,nut:2},dish:{granola:1},loves:'orca eel'},
+  layer:{name:'Hill Country layer cake',tier:4,s:20,need:{cream:2,butter:2,petal:2,berry:2},dish:{custard:1,cake:1},loves:'goldeagle'},
+  // ---- the later rooms bring these
+  bread:{name:'Honey bread',tier:2,s:9,need:{flour:3,honey:2},loves:'porcupine rhino'},
+  muffins:{name:'Berry oat muffins',tier:3,s:13,need:{oats:3,flour:2,berry:2,egg:2},loves:'macpeng bearcub'},
+  teacake:{name:'Tea cakes',tier:2,s:10,need:{tea:3,flour:2,egg:2},loves:'pipaw snail'},
+  ricebowl:{name:'Truffle rice bowl',tier:3,s:13,need:{rice:3,truffle:3,tea:2},loves:'luckycat orangutan'},
+  salad:{name:'Marsh salad',tier:2,s:9,need:{cress:3,carrot:2,seed:2},loves:'glassfrog slug'},
+  lotus:{name:'Lotus pancakes',tier:3,s:13,need:{lotus:2,flour:3,syrup:2},loves:'dragonfly mamaduck'},
+  toastie:{name:'Cheese toastie',tier:3,s:12,need:{cheese:3,butter:1},dish:{bread:1},loves:'dungbeetle hermit'},
+  pizza:{name:'Midnight pizza',tier:4,s:17,need:{cheese:4,flour:3,pickle:2,truffle:2},loves:'cobra chameleon'},
+  scones:{name:'Jam scones',tier:3,s:12,need:{jam:3,flour:2,cream:1},loves:'caterpillar'},
+  trifle:{name:'Royal trifle',tier:4,s:19,need:{royal:2,jam:3,cream:2},dish:{teacake:1},loves:'tiger goldfish'},
+  rolls:{name:'Seaweed rolls',tier:3,s:13,need:{seaweed:4,rice:2},loves:'penguin squid pelican'},
+  pearl:{name:'Pearl pudding',tier:4,s:18,need:{pearl:2,rice:2,cream:2},loves:'octopus dolphin'},
+  risotto:{name:'Wild mushroom risotto',tier:3,s:14,need:{mushroom:4,rice:2,cheese:2},loves:'mantis'},
+  stew:{name:'Taiga stew',tier:4,s:19,need:{juniper:2,mushroom:3,carrot:4},dish:{bread:1},loves:'anglerfish'},
+  float:{name:'Iceberg float',tier:3,s:13,need:{ice:4,berry:2,syrup:2},loves:'pufferfish shrimp'},
+  sorbet:{name:'Snowberry sorbet',tier:4,s:18,need:{snowberry:2,ice:3,petal:2},loves:'mrfreeze'},
+  comet:{name:'Comet cookies',tier:3,s:14,need:{star:4,oats:2,butter:1},loves:'jellyfish'},
+  mooncake:{name:'Moon cake',tier:4,s:20,need:{moon:2,star:2,flour:2},dish:{cake:1},loves:'swordfish'},
+  chili:{name:'Badlands chili',tier:3,s:14,need:{pepper:4,pumpkin:1,cheese:2},loves:'scorpion'},
+  sunset:{name:'Smoky sunset platter',tier:4,s:20,need:{spice:2,pepper:3,mushroom:2,cheese:2},dish:{potpie:1},loves:'phoenix'},
 };
 const BOOK=Object.keys(RECIPES);
 for(const k of BOOK)RECIPES[k].loves=RECIPES[k].loves.split(' ');
@@ -70,27 +105,27 @@ const BUILD_COST=[40,130,300,520,800,1150,1600],MAX_LV=5,DISH_CYCLES=14,AWAY_RAT
 // ---------- the bosses. Each stops the tower growing until it is fed a giant meal, then moves in on a floor of its own and helps out for good ----------
 const BOSSES=[
   {id:'eagle',name:'Bald Eagle',place:'Hill Country',order:'potpie brittle layer',perk:'Everyone works 25% faster.'},
-  {id:'redbeaver',name:'Redwood Beaver',place:'Redwood Burrows',order:'twists potpie sundae',perk:'Building and upgrades cost 20% less.'},
-  {id:'giantpanda',name:'Giant Panda',place:'Bamboo Grove',order:'cake granola omelette',perk:'Animals stay awake twice as long.'},
-  {id:'gator',name:'Marsh Gator',place:'Whispering Marsh',order:'pancakes tart potpie',perk:'Visitors pay 25% more.'},
-  {id:'alleyraccoon',name:'Alley Raccoon',place:'Back Alleys',order:'pumpkin brittle sundae',perk:'Finds a random ingredient every 20 seconds.'},
-  {id:'queenbee',name:'Hornet Queen',place:'Hornet Hollow',order:'buns brittle layer',perk:'Visitors leave 1 extra heart.'},
-  {id:'octopus',name:'Giant Octopus',place:'Coral Shallows',order:'omelette pumpkin sundae',perk:'Dishes cook twice as fast.'},
-  {id:'wolfalpha',name:'Grey Wolf Alpha',place:'Night Taiga',order:'omelette potpie sundae',perk:'Rare ingredients turn up more often.'},
-  {id:'polarbear',name:'Giant Polar Bear',place:'Polar Shelf',order:'brittle pumpkin sundae',perk:'Shelves hold 20 more of everything.'},
-  {id:'lion',name:'Mountain Lion',place:'Mountain Peak',order:'twists tart potpie',perk:'Visitors come 25% more often.'},
-  {id:'ironram',name:'Ironhorn Ram',place:'Iron Badlands',order:'toast brittle layer',perk:'Every hammer tap counts double.'},
+  {id:'redbeaver',name:'Redwood Beaver',place:'Redwood Burrows',order:'bread muffins potpie',perk:'Building and upgrades cost 20% less.'},
+  {id:'giantpanda',name:'Giant Panda',place:'Bamboo Grove',order:'teacake ricebowl omelette',perk:'Animals stay awake twice as long.'},
+  {id:'gator',name:'Marsh Gator',place:'Whispering Marsh',order:'salad lotus tart',perk:'Visitors pay 25% more.'},
+  {id:'alleyraccoon',name:'Alley Raccoon',place:'Back Alleys',order:'toastie pizza sundae',perk:'Finds a random ingredient every 20 seconds.'},
+  {id:'queenbee',name:'Hornet Queen',place:'Hornet Hollow',order:'scones trifle brittle',perk:'Visitors leave 1 extra heart.'},
+  {id:'octopus',name:'Giant Octopus',place:'Coral Shallows',order:'rolls pearl pumpkin',perk:'Dishes cook twice as fast.'},
+  {id:'wolfalpha',name:'Grey Wolf Alpha',place:'Night Taiga',order:'risotto stew granola',perk:'Rare ingredients turn up more often.'},
+  {id:'polarbear',name:'Giant Polar Bear',place:'Polar Shelf',order:'float sorbet muffins',perk:'Shelves hold 20 more of everything.'},
+  {id:'lion',name:'Mountain Lion',place:'Mountain Peak',order:'comet mooncake risotto',perk:'Visitors come 25% more often.'},
+  {id:'ironram',name:'Ironhorn Ram',place:'Iron Badlands',order:'chili sunset trifle',perk:'Every hammer tap counts double.'},
 ];
 const region=i=>i>>3,bossAt=n=>BOSSES[n%BOSSES.length],lap=n=>Math.floor(n/BOSSES.length);
 const placeName=n=>bossAt(n).place+(lap(n)?' '+(lap(n)+1):''); // after all eleven, the regions come round again with bigger orders
 const perk=(S,id)=>{const k=BOSSES.findIndex(b=>b.id===id);return S.bosses>k?1+Math.floor((S.bosses-k-1)/BOSSES.length):0};
 const bossOrder=S=>{const o={};for(const k of bossAt(S.bosses).order.split(' '))o[k]=1+lap(S.bosses);return o};
 const mealPies=S=>Math.min(80,30+5*S.bosses),dishCycles=S=>Math.round(DISH_CYCLES*(1+.6*S.bosses)),heartsNeeded=S=>600+450*S.bosses,heartsHere=S=>S.love-S.loveAt;
-const capOf=(S,f)=>(f==='pie'?PIE_CAP:CAP)+5*S.bosses+20*perk(S,'polarbear'),homeOf=S=>40+16*S.bosses;
+const capOf=(S,f)=>(f==='pie'?PIE_CAP:CAP)+5*S.bosses+20*perk(S,'polarbear')+(has(S,'ice')?10:0),homeOf=S=>40+16*S.bosses;
 
 const lots=()=>Array.from({length:8},()=>({}));
 function newGame(){
-  const S={v:2,coins:55,hearts:0,love:0,time:0,food:{pie:6},dishes:{},made:{},met:{},rooms:lots(),bosses:0,loveAt:0,bossPet:{},
+  const S={v:3,coins:55,hearts:0,love:0,time:0,food:{pie:6},dishes:{},made:{},met:{},rooms:lots(),bosses:0,loveAt:0,bossPet:{},
     animals:[],regulars:[],gate:[],cooking:null,coming:[],guestIn:20,visitIn:6,nextIn:1,drops:[],visitors:[],id:1,fed:0,cooked:0,
     dreamt:{},spots:{},decor:{},wear:{hat:'',shirt:'',own:{}},placing:null,phase:'play',meal:null,rate:0};
   S.rooms[6]={type:'oven',lv:1,w:[],p:0,n:0};return S;
@@ -105,7 +140,8 @@ function born(S,sp,first){
   for(const k in SKILLS)sk[k]=1+Math.floor(Math.random()*3);           // 1-3 stars in everything...
   sk[best]=Math.min(5,3+Math.floor(Math.random()*2)+(rar>2?1:0));       // ...3-5 in what this species is good at
   const other=pick(Object.keys(SKILLS).filter(k=>k!==best));sk[other]=Math.max(sk[other],2+Math.floor(Math.random()*3)); // ...and one surprise
-  const dream=first||Math.random()<.6?job:pick(TYPES);
+  const later=TYPES.filter(t=>ROOMS[t].from&&ROOMS[t].from<=S.bosses),dream=first||Math.random()<.6?job:pick(later.length&&Math.random()<.7?later:unlocked(S)); // the later rooms need dreamers too
+  if(dream!==job){const k=ROOMS[dream].skill;sk[k]=Math.max(sk[k],3)}
   const used=S.animals.map(a=>a.name);
   return{id:S.id++,sp,name:first?name:pick(NICK.filter(n=>!used.includes(n)).concat(used.length>30?[name]:[])),sk,dream,trait:pick(Object.keys(TRAITS)),energy:100};
 }
@@ -121,11 +157,13 @@ const left=i=>i%2===0;
 function neighbors(i){const n=[left(i)?i+1:i-1],l=i&7;if(l>1)n.push(i-2);if(l<6)n.push(i+2);return n}
 const nextDoor=(S,i,t)=>neighbors(i).some(n=>S.rooms[n].type===t&&!S.rooms[n].work?.new);
 const slotOf=(S,t)=>S.rooms.findIndex(r=>r.type===t&&!r.work?.new);
+const has=(S,t)=>slotOf(S,t)>=0;
 const ready=r=>!!r.type&&!(r.work&&r.work.new);
 // the job a room is doing: its own, or for the Copycat the one to its right
 function jobAt(S,i){const r=S.rooms[i];if(!ready(r))return null;if(r.type!=='copy')return r.type;const n=left(i)&&S.rooms[i+1];return n&&ready(n)&&n.type!=='copy'?n.type:null}
 function inSpot(S,i){
   return{oven:()=>nextDoor(S,i,'coop'),coop:()=>nextDoor(S,i,'oven'),dig:()=>(i&7)>5,shop:()=>(i&7)>5,hive:()=>nextDoor(S,i,'garden'),
+    mill:()=>nextDoor(S,i,'oven'),tea:()=>(i&7)<2||nextDoor(S,i,'stage'),pond:()=>(i&7)>5,cellar:()=>(i&7)>5,jam:()=>nextDoor(S,i,'hive'),tide:()=>(i&7)>5,den:()=>nextDoor(S,i,'dig'),ice:()=>(i&7)<2,stars:()=>(i&7)<2,grill:()=>nextDoor(S,i,'garden'),
     garden:()=>nextDoor(S,i,'hive')&&!nextDoor(S,i,'dig'),stage:()=>(i&7)<2&&!nextDoor(S,i,'shop'),copy:()=>!!jobAt(S,i)}[S.rooms[i].type]?.()||false;
 }
 function bonuses(S,i){
@@ -134,6 +172,9 @@ function bonuses(S,i){
   if(t==='garden'&&nextDoor(S,i,'dig'))b.push({k:.75,t:'The Dig Site keeps digging up the carrots: 25% slower.'});
   if(t==='stage'&&nextDoor(S,i,'shop'))b.push({k:.75,t:'Hammering next door: 25% slower.'});
   if(nextDoor(S,i,'stage'))b.push({k:1,t:'Music next door keeps everyone awake longer.'});
+  if(nextDoor(S,i,'tea'))b.push({k:1,t:'Tea from next door keeps everyone awake longer.'});
+  if(nextDoor(S,i,'den'))b.push({k:1.15,t:'The Shroom Den next door helps: 15% faster.'});
+  if(t==='oven'&&has(S,'mill'))b.push({k:1.2,t:'Fresh flour from the mill: 20% faster.'});
   return b;
 }
 function workerSpeed(S,a,i){
@@ -146,7 +187,15 @@ const deal=(S,c)=>Math.round(c*(slotOf(S,'shop')>=0?.85:1)*Math.pow(.8,perk(S,'r
 const builtN=(S,n)=>S.rooms.slice(n*8,n*8+8).filter(r=>r.type).length;
 // higher regions cost more, and visitors pay more there
 const buildCost=(S,n=S.bosses)=>deal(S,n?Math.round((20+25*builtN(S,n))*(1+n*n*.45+n*.55))*10:BUILD_COST[Math.max(0,builtN(S,0)-1)]||0);
-const unbuilt=(S,n=S.bosses)=>{const here=S.rooms.slice(n*8,n*8+8);return TYPES.filter(t=>!here.some(r=>r.type===t))}; // one of each in every region
+// in the very first region the kinds open one by one: how many rooms you need before each
+const EARLY={garden:2,hive:3,shop:4,stage:5,copy:6};
+// what can go on an empty lot in region n: one of each kind. The newest kind always keeps a place, because its boss will ask for it
+const unbuilt=(S,n=S.bosses)=>{const here=S.rooms.slice(n*8,n*8+8),free=here.filter(r=>!r.type).length,k=newRoom(n);
+  if(!free)return[];if(free===1&&k&&!here.some(r=>r.type===k))return[k];
+  return unlocked(S).filter(t=>!here.some(r=>r.type===t)&&!(n===0&&(EARLY[t]||0)>8-free)).sort((a,b)=>(ROOMS[b].from||0)-(ROOMS[a].from||0))};
+// above the first region a room can be turned into another kind, for the price of a new one
+const remodelCost=(S,i)=>deal(S,Math.round((60+builtN(S,region(i))*12)*(1+region(i)*.8))*10);
+const couldBe=(S,i)=>region(i)<1?[]:unlocked(S).filter(t=>!S.rooms.slice(region(i)*8,region(i)*8+8).some(r=>r.type===t)).sort((a,b)=>(ROOMS[b].from||0)-(ROOMS[a].from||0));
 const upCost=(S,i)=>deal(S,([0,150,400,800,1500][S.rooms[i].lv]||0)*(1+region(i)*.8));
 const jobSecs=(S,s)=>s*(slotOf(S,'shop')>=0?.5:1);
 const openSpot=S=>S.rooms.some(r=>ready(r)&&r.w.length<2);
@@ -162,18 +211,24 @@ function produce(S,i){
   if(!j)return;
   const R=ROOMS[j],f=r.lv>=RARE_LV&&r.n%(perk(S,'wolfalpha')?2:3)===0?R.rare:R.makes,dbl=crew(S,i).some(a=>a.trait==='lucky')&&Math.random()<.15?2:1;
   const sold=gain(S,f,dbl);say('made',{i,f,n:dbl,sold});
-  if(j==='dig'){S.coins+=3}
-  if(j==='stage')love(S,1);
+  if(j==='dig')S.coins+=3;if(j==='tide')S.coins+=10+5*region(i);
+  if(j==='stage')love(S,1);if(j==='stars')love(S,3);
 }
 function addDish(S,i,n){
-  const t=S.rooms[i].type,D=dishCycles(S);if(!t||S.phase!=='cook')return;
-  const was=S.meal[t]||0;if(was>=D)return;
-  S.meal[t]=Math.min(D,was+n);
-  if(S.meal[t]>=D)say('dish',{i,t});
-  if(TYPES.every(a=>(S.meal[a]||0)>=D)){S.phase='feast';S.feast=0;say('feast')}
+  const t=S.rooms[i].type,D=dishCycles(S),m=S.meal;if(!t||S.phase!=='cook')return;
+  // the eight rooms of the newest region each cook one part. Rooms further down help the same kind of room, or whichever is furthest behind
+  const base=S.bosses*8;let k=i-base;
+  if(k<0){k=S.rooms.slice(base).findIndex(r=>r.type===t);if(k<0||(m[k]||0)>=D){k=0;for(let q=1;q<8;q++)if((m[q]||0)<(m[k]||0))k=q}n*=.7}
+  const was=m[k]||0;if(was>=D)return;
+  m[k]=Math.min(D,was+n);
+  if(m[k]>=D)say('dish',{i:base+k,t:S.rooms[base+k].type});
+  if([0,1,2,3,4,5,6,7].every(q=>(m[q]||0)>=D)){S.phase='feast';S.feast=0;say('feast')}
 }
 
 // ---------- the kitchen ----------
+// can every room this recipe needs be built yet?
+const roomFor=f=>TYPES.find(t=>ROOMS[t].makes===f||ROOMS[t].rare===f);
+const within=(S,k)=>Object.keys(RECIPES[k].need).every(f=>(ROOMS[roomFor(f)].from||0)<=S.bosses)&&Object.keys(RECIPES[k].dish||{}).every(d=>within(S,d));
 const known=S=>{const m=new Set();S.rooms.forEach((r,i)=>{const j=jobAt(S,i);if(j){m.add(ROOMS[j].makes);if(r.lv>=RARE_LV)m.add(ROOMS[j].rare)}});for(const f in S.food)m.add(f);return m};
 // a recipe is in the book once you know where to get everything in it
 const canLearn=(S,k,m=known(S))=>Object.keys(RECIPES[k].need).every(f=>m.has(f))&&Object.keys(RECIPES[k].dish||{}).every(d=>canLearn(S,d,m));
@@ -181,7 +236,7 @@ function missing(S,k){const R=RECIPES[k],m=[];for(const f in R.need)if((S.food[f
 function cook(S,k){
   if(S.cooking)return'One dish at a time.';if(!canLearn(S,k))return'You don’t know where to find everything yet.';if(missing(S,k).length)return'You need more ingredients.';
   const R=RECIPES[k];for(const f in R.need)S.food[f]-=R.need[f];for(const d in R.dish||{})S.dishes[d]-=R.dish[d];
-  const s=R.s/(1+perk(S,'octopus'));S.cooking={k,s,of:s};say('stir');return true;
+  const s=R.s/(1+perk(S,'octopus'))/(has(S,'cellar')?1.25:1);S.cooking={k,s,of:s};say('stir');return true;
 }
 function stir(S){if(!S.cooking)return'';S.cooking.s-=1;say('stir');return true}
 // put a finished dish outside: somebody who loves it turns up, most likely somebody you have not met
@@ -201,7 +256,7 @@ function feed(S,id){
     say('welcome',{a:g.a,isNew});if(openSpot(S))S.placing=g.a.id;return true;
   }
   const G=GUESTS[g.kind];
-  if(g.want){if(!(S.dishes[g.want]>0))return'They are hoping for '+RECIPES[g.want].name.toLowerCase()+'.';S.dishes[g.want]--;const t=RECIPES[g.want].tier;S.coins+=t*t*20+20;love(S,t*5)}
+  if(g.want){if(!(S.dishes[g.want]>0))return'They are hoping for '+RECIPES[g.want].name.toLowerCase()+'.';S.dishes[g.want]--;const t=RECIPES[g.want].tier;S.coins+=Math.round((t*t*20+20)*(has(S,'jam')?1.5:1));love(S,t*5)}
   else{if((S.food.pie||0)<G.eat)return'Not enough pies yet.';S.food.pie-=G.eat;love(S,3);S.coins+=G.eat+2}
   S.gate=S.gate.filter(a=>a!==g);S.fed++;S.regulars.push(g.kind);if(S.regulars.length>14)S.regulars.shift();
   S.visitIn=Math.min(S.visitIn,2);say('fed',{kind:g.kind,want:g.want});return true;
@@ -222,6 +277,10 @@ function rehome(S,id){const a=byId(S,id);if(!a)return'';if(S.animals.length<2)re
 function build(S,i,t){
   const r=S.rooms[i],n=region(i),c=buildCost(S,n);if(r.type||!unbuilt(S,n).includes(t))return'';if(S.coins<c)return'You need '+c+' coins.';
   S.coins-=c;const s=jobSecs(S,4+builtN(S,n)*2.5+n*4);S.rooms[i]={type:t,lv:1,w:[],p:0,n:0,work:{new:1,s,of:s}};say('hammer',{i});return true;
+}
+function remodel(S,i,t){
+  const r=S.rooms[i],c=remodelCost(S,i);if(!ready(r)||r.work||S.phase==='cook'||!couldBe(S,i).includes(t))return'';if(S.coins<c)return'You need '+c+' coins.';
+  S.coins-=c;const s=jobSecs(S,20+region(i)*3);S.rooms[i]={type:t,lv:1,w:[],p:0,n:0,work:{new:1,s,of:s}};say('hammer',{i});return true;
 }
 function upgrade(S,i){
   const r=S.rooms[i];if(!ready(r)||r.work)return'';if(r.lv>=MAX_LV)return'Already at the top level.';const c=upCost(S,i);if(S.coins<c)return'You need '+c+' coins.';
@@ -250,7 +309,7 @@ function tick(S,dt){
   for(let i=0;i<S.rooms.length;i++){const r=S.rooms[i];if(!r.type)continue;
     if(r.work){r.work.s-=dt;if(r.work.s<=0){const n=r.work.new;r.work=null;if(n){say('built',{i});checkSpots(S)}else{r.lv++;say('up',{i})}}}
     if(!ready(r)||!r.w.length)continue;
-    const calm=(nextDoor(S,i,'stage')?.5:1)/(1+perk(S,'giantpanda'));for(const a of crew(S,i))if(region(i)<S.bosses)a.energy=100;else a.energy=Math.max(0,a.energy-dt/1.8*calm*(a.trait==='lively'?.5:1));
+    const calm=(nextDoor(S,i,'stage')||nextDoor(S,i,'tea')?.5:1)/(1+perk(S,'giantpanda'));for(const a of crew(S,i))if(region(i)<S.bosses)a.energy=100;else a.energy=Math.max(0,a.energy-dt/1.8*calm*(a.trait==='lively'?.5:1));
     const own=jobAt(S,i),j=own||(S.phase==='cook'?r.type:null); // a Copycat with nobody to copy still helps with the giant meal, slowly
     if(j){r.p=(r.p||0)+dt*speed(S,i)*(own?1:.5)/ROOMS[j].t;if(r.p>=1){r.p=Math.min(r.p-1,.9);produce(S,i)}}
   }
@@ -286,8 +345,8 @@ function tick(S,dt){
 const tips=S=>(1+.1*Object.keys(S.decor).length)*(1+.25*perk(S,'gator')); // every decoration makes guests 10% more generous
 function pay(S,v){
   const r=S.rooms[v.to];if(!ready(r))return;
-  const h=(jobAt(S,v.to)==='stage'?3:1)+perk(S,'queenbee');love(S,h);say('love',{i:v.to,h});
-  S.drops.push({id:S.id++,i:v.to,x:Math.random(),v:Math.round((5+2*r.lv)*(1+.5*region(v.to))*GUESTS[v.kind].pay*tips(S)),t:0});
+  const h=({stage:3,pond:3,stars:3}[jobAt(S,v.to)]||1)+perk(S,'queenbee');love(S,h);say('love',{i:v.to,h});
+  S.drops.push({id:S.id++,i:v.to,x:Math.random(),v:Math.round((5+2*r.lv)*(1+.5*region(v.to))*GUESTS[v.kind].pay*tips(S)*(r.type==='grill'?2:1)),t:0});
 }
 function awayPay(S,secs){ // slow earnings while the game is closed, for as long as it is closed
   const s=secs;if(s<120||!S.animals.length)return null;
@@ -296,9 +355,14 @@ function awayPay(S,secs){ // slow earnings while the game is closed, for as long
   for(const r of S.rooms)if(r.work)r.work.s=Math.min(r.work.s,Math.max(.1,r.work.s-s));if(S.cooking)S.cooking.s=Math.max(.1,S.cooking.s-s); // building and cooking carry on too
   for(const a of S.animals)a.energy=100;return{coins,food:Object.values(got).reduce((a,b)=>a+b,0),s};
 }
+// the first thing in the way of a recipe: a room that is missing, or one that is still too small
+function lacking(S,k,m=known(S)){
+  for(const f in RECIPES[k].need)if(!m.has(f)){const t=TYPES.find(t=>ROOMS[t].makes===f||ROOMS[t].rare===f);return has(S,t)?'Upgrade the '+ROOMS[t].name+' to level 3 for '+FOODS[f].toLowerCase()+'.':S.rooms.some(r=>!r.type)?'Build the '+ROOMS[t].name+' for '+FOODS[f].toLowerCase()+'.':'Turn a room into the '+ROOMS[t].name+' for '+FOODS[f].toLowerCase()+'.'}
+  for(const d in RECIPES[k].dish||{}){const q=lacking(S,d,m);if(q)return q}return'';
+}
 function goal(S){
   if(S.placing){const a=byId(S,S.placing);return'Tap a room for '+a.name+'. More stars means a better fit.'}
-  if(S.phase==='eagle'){const l=orderLeft(S),b=bossAt(S.bosses).name,p=mealPies(S);return l.length?'The '+b+' wants '+RECIPES[l[0]].name.toLowerCase()+'.':(S.food.pie||0)<p?'Save up '+p+' pies for the giant meal.':'Start the giant meal!'}
+  if(S.phase==='eagle'){const l=orderLeft(S),b=bossAt(S.bosses).name,p=mealPies(S),lack=l.map(k=>lacking(S,k)).find(Boolean);if(lack)return lack;return l.length?'The '+b+' wants '+RECIPES[l[0]].name.toLowerCase()+'.':(S.food.pie||0)<p?'Save up '+p+' pies for the giant meal.':'Start the giant meal!'}
   if(S.phase==='cook')return'Tap the rooms to help cook!';
   if(S.phase==='feast')return'The '+bossAt(S.bosses).name+' is eating...';
   const n=S.animals.length,g=S.gate.find(o=>o.a);
@@ -312,13 +376,13 @@ function goal(S){
   if(unbuilt(S).length&&S.coins>=buildCost(S))return S.bosses?'Build a room in '+placeName(S.bosses)+'.':'Build a room to get a new ingredient.';
   if(fresh.length)return'Gather ingredients for '+RECIPES[fresh[0]].name.toLowerCase()+'.';
   if(unbuilt(S).length)return'Earn '+buildCost(S)+' coins for the next room.';
-  if(BOOK.some(k=>!canLearn(S,k,m)))return'Upgrade rooms to level 3 for rare ingredients.';
+  {const q=BOOK.filter(k=>!canLearn(S,k,m)&&within(S,k)).map(k=>lacking(S,k,m)).find(Boolean);if(q)return q}
   return'Earn hearts: '+heartsHere(S)+' of '+heartsNeeded(S)+'. Something big is coming closer.';
 }
 
 // ---------- saves from the first version still load ----------
 function upgradeSave(O){
-  if(O.v===2)return O;if(O.v!==1)return null;
+  if(O.v===3)return O;if(O.v===2){O.v=3;if(O.phase==='cook')O.meal={};return O}if(O.v!==1)return null;
   const map={piper:'oven',dex:'dig',chicken:'coop',beaver:'shop',hive:'hive',elephant:'garden',songbird:'stage',parrot:'copy'},rec={dex:'platter',chicken:'eggs',beaver:'twists',hive:'buns',elephant:'cake',songbird:'crackers',parrot:'tart'};
   const S=newGame();S.rooms[6]={};S.coins=O.coins;S.hearts=S.love=O.hearts;S.time=O.time;S.fed=O.fed;S.regulars=O.regulars||[];S.food.pie=Math.min(PIE_CAP,Math.floor(O.food));if(O.phase==='done'){S.bosses=1;S.loveAt=S.love;S.rooms.push(...lots())}
   const add=(w,i)=>{const a=born(S,w,1);S.animals.push(a);S.met[w]=1;if(rec[w])S.made[rec[w]]=1;if(i>=0){S.rooms[i]={type:map[w],lv:O.rooms[i].lv||1,w:[a.id],p:0,n:0};S.dreamt[a.id]=1}};
@@ -327,4 +391,4 @@ function upgradeSave(O){
   let paid=O.rooms.filter(r=>r.built&&!r.who).length-(O.rooms.some(r=>r.who==='piper')?0:1);if(paid>0)S.coins+=paid*100; // rooms that stood empty are paid back
   return S;
 }
-if(typeof module!=='undefined')module.exports={FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt};
+if(typeof module!=='undefined')module.exports={FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt,unlocked,newRoom,remodel,remodelCost,EARLY,couldBe,within,lacking};

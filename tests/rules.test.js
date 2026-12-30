@@ -15,19 +15,31 @@ const feedBoss=S=>{const o=R.bossOrder(S);for(const k in o)S.dishes[k]=o[k];S.fo
 test('every animal, boss and costume has art, and every animal loves exactly one dish',()=>{
   const loved=R.BOOK.flatMap(k=>R.RECIPES[k].loves);
   for(const s of Object.keys(R.SPECIES)){assert.ok(art.SPR[s]&&art.SPR[s+'_icon'],s);assert.equal(loved.filter(x=>x===s).length,1,s)}
+  for(const k of R.BOOK)assert.ok(R.RECIPES[k].loves.length,k);
   for(const b of R.BOSSES)assert.ok(art.BOSS_ART[b.id]?.f.idle&&art.BOSS_ART[b.id].f.idle2,b.id);
   for(const w of[...art.HATS,...art.SHIRTS])assert.ok(R.WEAR_COST[w.id],w.id);
 });
-test('every boss order needs something from all seven kinds of food room',()=>{
-  const makers=R.TYPES.filter(t=>R.ROOMS[t].makes),uses=k=>[...Object.keys(R.RECIPES[k].need),...Object.keys(R.RECIPES[k].dish||{}).flatMap(uses)];
-  for(const b of R.BOSSES){const f=['pie',...b.order.split(' ').flatMap(uses)];for(const t of makers)assert.ok(f.includes(R.ROOMS[t].makes)||f.includes(R.ROOMS[t].rare),b.name+' skips the '+t)}
+test('every boss order uses the newest room, and nothing that is not open yet',()=>{
+  const S=R.newGame(),uses=k=>[...Object.keys(R.RECIPES[k].need),...Object.keys(R.RECIPES[k].dish||{}).flatMap(uses)];
+  R.BOSSES.forEach((b,n)=>{S.bosses=n;const o=b.order.split(' '),t=R.newRoom(n);for(const k of o)assert.ok(R.within(S,k),b.name+' asks for '+k);
+    if(t)assert.ok(o.flatMap(uses).some(f=>f===R.ROOMS[t].makes||f===R.ROOMS[t].rare),b.name+' skips the '+t)});
+  for(const f in R.FOODS)assert.equal(R.TYPES.filter(t=>R.ROOMS[t].makes===f||R.ROOMS[t].rare===f).length,1,f);
+  for(const f in R.FOODS)assert.ok(R.BOOK.some(k=>R.RECIPES[k].need[f]),'nothing uses '+f);
 });
+test('one new room opens per region, and its lot can not be used up',()=>{
+  const S=tower(0);for(let n=1;n<=10;n++){S.bosses=n;assert.equal(R.unlocked(S).length,8+n);while(S.rooms.length<8*(n+1))S.rooms.push({});const t=R.newRoom(n);
+    for(let k=0;k<7;k++)S.rooms[n*8+k]={type:R.unbuilt(S,n).filter(x=>x!==t)[0],lv:1,w:[],p:0,n:0};assert.deepEqual(R.unbuilt(S,n),[t])}
+});
+test('a finished region can be changed to fit a new room, but the first region stays',()=>{
+  const S=tower(1);S.coins=1e6;S.rooms[8].type='copy';assert.deepEqual(R.couldBe(S,8),['mill']);assert.deepEqual(R.couldBe(S,0),[]);assert.equal(R.remodel(S,8,'mill'),true);run(S,40);assert.ok(R.ready(S.rooms[8]));assert.equal(S.rooms[8].type,'mill');
+});
+test('saves from the tower version load, even in the middle of a giant meal',()=>{const S=tower(1);S.v=2;S.phase='cook';S.meal={oven:3};const T=R.upgradeSave(JSON.parse(JSON.stringify(S)));assert.equal(T.v,3);assert.deepEqual(T.meal,{});for(let k=0;k<99&&T.phase==='cook';k++)T.rooms.forEach((r,i)=>R.addDish(T,i,1));assert.equal(T.phase,'feast')});
 test('all eight rooms can be in their great spot at once',()=>{const S=tower(0);for(let i=0;i<8;i++)assert.ok(R.inSpot(S,i),S.rooms[i].type)});
 test('the tower keeps growing through every boss and round again',()=>{
   const S=tower(0);
   for(let n=0;n<13;n++){
     S.rooms=tower(n).rooms.map(r=>({...r,w:[]}));S.love=S.loveAt+R.heartsNeeded(S);run(S,.2);assert.equal(S.phase,'eagle','boss '+n);
-    feedBoss(S);assert.equal(S.bosses,n+1);assert.equal(S.phase,'play');assert.equal(S.rooms.length,8*(n+2));assert.equal(R.unbuilt(S).length,8);
+    feedBoss(S);assert.equal(S.bosses,n+1);assert.equal(S.phase,'play');assert.equal(S.rooms.length,8*(n+2));assert.equal(R.unbuilt(S).length,Math.min(18,9+n));
   }
   assert.equal(R.placeName(11),'Hill Country 2');S.coins=1e9;assert.equal(R.build(S,13*8+6,'oven'),true);assert.notEqual(R.build(S,13*8+5,'oven'),true);
 });

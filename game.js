@@ -78,15 +78,17 @@ function kitchenView(){
   if(S.cooking)h+=`<div class="row"><div class="t">${RECIPES[S.cooking.k].name}<div class="bar gold"><i data-live="cook"></i></div></div>${btn('Stir!','stir',true)}</div>`;
   const shelf=BOOK.filter(k=>S.dishes[k]>0);
   if(shelf.length)h+='<h3>Ready to serve</h3>'+shelf.map(k=>`<div class="row"><div class="t">${RECIPES[k].name}${S.dishes[k]>1?' × '+S.dishes[k]:''}<small>${o[k]?'The '+bossAt(S.bosses).name+' ordered this':S.coming.some(c=>c.k===k)?'Somebody is on the way':'Put it outside and see who comes'}</small></div>${btn('Set out','setout',true,'alt',k)}</div>`).join('');
-  h+='<h3>Pantry</h3><div class="pantry">'+Object.keys(FOODS).filter(f=>m.has(f)).map(f=>`<span title="${FOODS[f]}">${food(f,S.food[f]||0)}</span>`).join('')+'</div><h3>Recipes</h3>';
+  h+='<h3>Recipes</h3>';
   const can=BOOK.filter(k=>canLearn(S,k,m)),rank=k=>(o[k]&&!(S.dishes[k]>=o[k])?-20:0)+(S.made[k]?10:0)+RECIPES[k].tier;
   h+=can.sort((a,b)=>rank(a)-rank(b)).map(k=>{const R=RECIPES[k],ok=!missing(S,k).length,ask=o[k]&&!(S.dishes[k]>=o[k]);
     return`<div class="row"><div class="t">${R.name} ${stars(R.tier,4)}<small class="need">${Object.keys(R.need).map(f=>`<span class="${(S.food[f]||0)<R.need[f]?'no':''}">${food(f,Math.min(S.food[f]||0,99)+'/'+R.need[f])}</span>`).join('')}${Object.keys(R.dish||{}).map(d=>`<span class="${S.dishes[d]>0?'':'no'}">+ ${low(RECIPES[d].name)}</span>`).join('')}</small>${ask?`<small class="tag">Ordered by the ${bossAt(S.bosses).name}</small>`:S.made[k]?'':'<small class="tag">New! Attracts a new animal</small>'}</div>${btn('Cook','cook',ok&&!S.cooking,'',k)}</div>`}).join('');
-  const hid=BOOK.filter(k=>!can.includes(k));
-  if(hid.length){const k=hid[0],w=needs(k,m);h+=`<p class="sub">${hid.length} more to discover. Next: ${low(RECIPES[k].name)}, which needs ${list(w)}.</p>`}
+  const hid=BOOK.filter(k=>!can.includes(k)),near=hid.find(k=>within(S,k));
+  if(hid.length)h+=`<p class="sub">${hid.length} more to discover. ${near?'Next: '+low(RECIPES[near].name)+'. '+lacking(S,near,m):nextUp()}</p>`;
+  h+='<h3>Pantry</h3><div class="pantry">'+Object.keys(FOODS).filter(f=>m.has(f)).map(f=>`<span title="${FOODS[f]}">${food(f,S.food[f]||0)}</span>`).join('')+'</div>';
   return h;
 }
-function needs(k,m){const out=[];const go=q=>{for(const f in RECIPES[q].need)if(!m.has(f)){const t=TYPES.find(t=>ROOMS[t].makes===f||ROOMS[t].rare===f);out.push(low(FOODS[f])+' ('+ROOMS[t].name+(ROOMS[t].rare===f?' level 3':'')+')')}for(const d in RECIPES[q].dish||{})go(d)};go(k);return[...new Set(out)]}
+// what opens next, and when
+function nextUp(){const t=TYPES.find(t=>ROOMS[t].from>S.bosses);return t?'The '+ROOMS[t].name+' opens in '+placeName(ROOMS[t].from)+'.':''}
 function animalsView(){
   if(ui.who!=null){const a=byId(S,ui.who);if(a)return animalView(a);ui.who=null}
   const idle=a=>roomOf(S,a.id)<0?0:1,L=S.animals.slice().sort((a,b)=>idle(a)-idle(b)||a.id-b.id);
@@ -112,19 +114,23 @@ function pickView(){
 }
 function roomView(i){
   const r=S.rooms[i],n=region(i);if(!r)return'';
-  if(!r.type){const c=buildCost(S,n),L=unbuilt(S,n);return`<div class="head"><div class="t"><h2>Empty lot</h2><span class="sub">${placeName(n)}. Choose a room to build.</span></div>${closeB}</div>`+
-    L.map(t=>{const R=ROOMS[t];return`<div class="row"><div class="t">${R.name} ${R.makes?food(R.makes):''}<small>${R.job}</small><small class="${wouldSuit(i,t)?'good':''}">${wouldSuit(i,t)?'Great spot for it, right here!':'Best '+R.spot+'.'}</small></div>${btn(c+COIN,'build',S.coins>=c,'',i+':'+t)}</div>`}).join('')}
+  if(!r.type){const c=buildCost(S,n),here=S.rooms.slice(n*8,n*8+8),built=here.filter(o=>o.type).length,wait=n?[]:Object.keys(EARLY).filter(t=>EARLY[t]>built).sort((a,b)=>EARLY[a]-EARLY[b]);
+    return`<div class="head"><div class="t"><h2>Empty lot</h2><span class="sub">${placeName(n)}. Choose a room to build.</span></div>${closeB}</div>`+unbuilt(S,n).map(t=>roomRow(i,t,'build',c)).join('')+
+      (wait.length?`<p class="sub">The ${ROOMS[wait[0]].name} opens once you have ${EARLY[wait[0]]} rooms. ${wait.length>1?wait.length-1+' more after that.':''}</p>`:`<p class="sub">${nextUp()}</p>`)}
   const R=ROOMS[r.type];
   if(!ready(r))return`<div class="head"><div class="t"><h2>${R.name}</h2><span class="sub">Under construction</span></div>${closeB}</div><p>Hammer to finish sooner.</p><div class="bar gold"><i data-live="work"></i></div><div class="btns">${btn('Hammer!','hurry',true,'',i)}</div>`;
   const j=jobAt(S,i),J=j&&ROOMS[j],team=crew(S,i);
   let h=`<div class="head"><div class="t"><h2>${R.name}</h2><span class="sub">Level ${r.lv}${r.type==='copy'?(j?', copying the '+J.name:', nobody to copy'):''}. ${J?food(J.makes):''}${J?(r.lv>=RARE_LV?food(J.rare):`<span class="sub in">${low(FOODS[J.rare])} at level 3</span>`):''}</span></div>${closeB}</div>`;
-  if(S.phase==='cook')return h+`<div class="btns">${btn('Help cook!','help',(S.meal[r.type]||0)<dishCycles(S),'',i)}</div>`;
+  if(S.phase==='cook')return h+`<div class="btns">${btn('Help cook!','help',n<S.bosses||(S.meal[i&7]||0)<dishCycles(S),'',i)}</div>`;
   for(let k=0;k<2;k++){const a=team[k];h+=a?`<div class="row">${face(a.sp)}<div class="t">${who1(a)}<small>${suits(a,r.type)}${tired(a)?' <b class="bad">Sleepy</b>':''}</small></div>${btn('Change','pick',true,'alt',i+':'+a.id)}</div>`:`<div class="row"><div class="t">Free spot<small>Needs ${SKILLS[R.skill].toLowerCase()}</small></div>${btn('Add someone','pick',true,'',i+':0')}</div>`}
   h+=bonuses(S,i).map(o=>`<p class="${o.k<1?'bad':'good'}">${o.t}</p>`).join('');if(!inSpot(S,i))h+=`<p class="sub">Works best ${R.spot}.</p>`;
   if(n<S.bosses)h+=`<p class="sub">The ${bossAt(n).name} looks after this floor, so nobody gets sleepy.</p>`;
   const up=r.work?btn('Hammer!','hurry',true,'',i):r.lv>=MAX_LV?btn('Top level','none',false):btn('Upgrade '+upCost(S,i)+COIN,'up',S.coins>=upCost(S,i),'',i);
+  if(couldBe(S,i).length&&!r.work)h+=`<div class="btns">${btn('Change into another room','change',true,'alt',i)}</div>`;
   return h+`<div class="btns">${up}${btn('Move','move',!r.work,'alt',i)}${btn('Pet','pet',team.length>0,'alt',i)}</div>`;
 }
+function roomRow(i,t,act,c){const R=ROOMS[t],ok=wouldSuit(i,t);return`<div class="row"><div class="t">${R.name} ${R.makes?food(R.makes):''}${R.from&&!has(S,t)?' <b class="tag">New!</b>':''}<small>${R.job}</small><small class="${ok?'good':''}">${ok?'Great spot for it, right here!':'Best '+R.spot+'.'}</small></div>${btn(c+COIN,act,S.coins>=c,'',i+':'+t)}</div>`}
+function remodelView(i){const c=remodelCost(S,i);return`<div class="head"><div class="t"><h2>Change room</h2><span class="sub">Turns the ${ROOMS[S.rooms[i].type].name} into something else. It starts again at level 1, and its workers go to rest.</span></div><button class="x" data-act="unpick">Back</button></div>`+couldBe(S,i).map(t=>roomRow(i,t,'remodel',c)).join('')}
 // would this room be in a great spot on this empty lot?
 function wouldSuit(i,t){const old=S.rooms[i];S.rooms[i]={type:t,lv:1,w:[]};const ok=inSpot(S,i);S.rooms[i]=old;return ok}
 function bossView(n){const B=bossAt(n),wait=60-(S.time-(S.bossPet[n]??-99));return`<div class="head"><div class="t"><h2>${B.name}</h2><span class="sub">Keeper of ${placeName(n)}</span></div>${closeB}</div><p class="good">${B.perk}</p><p class="sub">It looks after the floors below, so animals there never get sleepy.</p><div class="btns">${btn('Pet for '+(10+5*n)+' <i class="ic heart"></i><span class="sr">hearts</span>','petboss',wait<=0,'',n)}</div>`}
@@ -136,7 +142,7 @@ function placingView(){
 const score=(a,i)=>fit(a,S.rooms[i].type)+(S.rooms[i].w.length?0:.7);
 function mealView(){
   if(S.phase==='eagle'){const o=bossOrder(S),p=mealPies(S),ok=!orderLeft(S).length&&S.food.pie>=p;return`<div class="order"><h2>${bossAt(S.bosses).name}’s order</h2><ul>${Object.keys(o).map(k=>{const n=Math.min(o[k],S.dishes[k]||0);return`<li class="${n>=o[k]?'good':''}">${n>=o[k]?'✓':'○'} ${RECIPES[k].name}${o[k]>1?' '+n+'/'+o[k]:''}</li>`}).join('')}<li class="${S.food.pie>=p?'good':''}">${S.food.pie>=p?'✓':'○'} ${Math.min(p,S.food.pie)}/${p} pies</li></ul>${ok?`<div class="btns">${btn('Start the giant meal!','meal',true)}</div>`:''}</div>`}
-  return`<p class="sub">Every kind of room cooks its part. Tap rooms to stir.</p><div class="dishes">${TYPES.map(t=>`<div>${ROOMS[t].name}<div class="bar gold"><i data-live="dish-${t}"></i></div></div>`).join('')}</div>`;
+  return`<p class="sub">All eight rooms of ${placeName(S.bosses)} cook a part. Tap rooms to stir.</p><div class="dishes">${S.rooms.slice(S.bosses*8).map((r,k)=>`<div>${ROOMS[r.type].name}<div class="bar gold"><i data-live="dish-${k}"></i></div></div>`).join('')}</div>`;
 }
 const TABS={gate:['Gate',gateView],kitchen:['Kitchen',kitchenView],animals:['Animals',animalsView],shop:['Shop',shopView]};
 let last='',lastKey='',held=false;
@@ -148,6 +154,7 @@ function render(force){
   let h=`<p class="goal">${esc(goal(S))}</p>`,key='';
   if(ui.moving!=null){const r=S.rooms[ui.moving];h=`<p class="goal">Tap where the ${ROOMS[r.type].name} should go.</p><p class="sub">Best ${ROOMS[r.type].spot}. Two rooms swap places, workers and all.</p><div class="btns">${btn('Cancel','cancel',true,'alt')}</div>`;key='move'}
   else if(S.placing&&byId(S,S.placing)){h+=placingView();key='placing'}
+  else if(ui.pick&&ui.pick.change!=null){h=remodelView(ui.pick.change);key='change'}
   else if(ui.pick){h=pickView();key='pick'}
   else if(ui.sel<=-10){h+=bossView(-10-ui.sel);key='boss'}
   else if(ui.sel>=0){h=roomView(ui.sel);key='room'+ui.sel}
@@ -174,6 +181,7 @@ function act(a,arg){
     case'move':ui.moving=i;break;case'cancel':ui.moving=null;break;case'pet':pet(S,i);break;case'petboss':did(petBoss(S,i));break;case'meal':did(startMeal(S));break;case'help':help(i);break;
     case'who':ui.who=i;break;case'place':S.placing=i;ui.who=null;break;case'rest':rest(S,i);break;case'put':did(assign(S,S.placing,i));break;
     case'askhome':{const n=byId(S,i);modal('Find '+esc(n.name)+' a new home?','<p>'+esc(n.name)+' will move in with a kind family and won’t live here any more. You get 10 hearts.</p>',[['Stay here','close'],['Say goodbye','home'+i,'alt']]);break}
+    case'change':ui.pick={change:i};break;case'remodel':if(did(remodel(S,+x,y)))ui.pick=null;break;
     case'pick':ui.pick={i:+x,out:+y};break;case'unpick':ui.pick=null;break;
     case'choose':{const p=ui.pick;if(did(p.out?exchange(S,i,p.out):assign(S,i,p.i)))ui.pick=null;break}
     case'decor':did(buyDecor(S,arg));break;case'wear':did(wear(S,x,y));break;
@@ -183,7 +191,7 @@ function act(a,arg){
 const helped={};function help(i){const now=performance.now();if(now-(helped[i]||0)<180)return;helped[i]=now;addDish(S,i,.5);float(i,'STIR','coins');sfx('swap',.25)}
 function why(b){ // a greyed-out button still says why
   const a=b.dataset.act,arg=b.dataset.arg,g=S.gate.find(o=>o.id===+arg);
-  if(a==='build')return'You need '+buildCost(S,region(parseInt(arg)))+' coins.';if(a==='up')return'You need '+upCost(S,+arg)+' coins.';if(a==='decor')return'You need '+DECOR[arg][1]+' coins.';if(a==='wear')return'You need '+WEAR_COST[arg.split(':')[1]]+' hearts.';
+  if(a==='remodel')return'You need '+remodelCost(S,parseInt(arg))+' coins.';if(a==='build')return'You need '+buildCost(S,region(parseInt(arg)))+' coins.';if(a==='up')return'You need '+upCost(S,+arg)+' coins.';if(a==='decor')return'You need '+DECOR[arg][1]+' coins.';if(a==='wear')return'You need '+WEAR_COST[arg.split(':')[1]]+' hearts.';
   if(a==='feed')return g&&g.want?'Cook '+low(RECIPES[g.want].name)+' in the kitchen first.':'Not enough pies yet.';
   if(a==='cook'){if(S.cooking)return'One dish at a time.';const m=missing(S,arg)[0];return m?'You need more '+low(FOODS[m]||RECIPES[m].name)+'.':''}
   if(a==='petboss')return petBoss(S,+arg);if(a==='help')return'This room has done its part!';if(a==='move')return'Finish the upgrade first.';if(a==='pet')return'Nobody works here yet.';if(a==='askhome')return'You need at least one helper.';return'';
@@ -233,7 +241,7 @@ $('modal').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
   if(m==='reset'){S=newGame();clear();ui.tab='gate';view.cam=0;view.to=null;floats.length=0;save();closeModal();render(true)}});
 function menu(){modal('Rescue Tycoon','<p>Every room makes an ingredient. Cook new recipes to attract new animals, and give each one a job that suits it.</p><p>Tap coins to grab them for a bonus. Tap a sleepy worker to wake it up. Drag the picture to climb the tower.</p><p class="sub">The sanctuary keeps earning slowly while you are away, however long that is. It is saved in this browser only.</p>',[['Play','close'],[quiet?'Sound on':'Sound off','sound','alt'],['Start over','ask','alt']])}
 $('menuBtn').addEventListener('click',()=>{wake();menu()});
-function movedIn(n){lookAt('top');const B=bossAt(n);modal('The '+B.name+' moved in!',`<p>It has taken a big floor of its own above ${placeName(n)}.</p><p class="good">${B.perk}</p><p>There is room to build above it now. Welcome to ${placeName(n+1)}!</p>`,[['Keep building','close']])}
+function movedIn(n){lookAt('top');const B=bossAt(n);modal('The '+B.name+' moved in!',`<p>It has taken a big floor of its own above ${placeName(n)}.</p><p class="good">${B.perk}</p><p>There is room to build above it now. Welcome to ${placeName(n+1)}!</p>${newRoom(n+1)?`<p class="good">New room: ${ROOMS[newRoom(n+1)].name}. ${ROOMS[newRoom(n+1)].job}</p>`:''}`,[['Keep building','close']])}
 
 // ---------- run ----------
 function resize(){const b=$('stage').getBoundingClientRect();if(b.width<10||b.height<10)return;layout(b.width,b.height,Math.min(3,devicePixelRatio||1));if(S)place(S,0)}
