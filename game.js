@@ -86,7 +86,7 @@ const suits=(a,t)=>stars(a.sk[ROOMS[t].skill])+(a.dream===t?' <b class="dj">Drea
 function gateView(){
   let h='';
   h=S.gate.map(g=>{
-    if(g.a){const a=g.a,first=!S.animals.length;return`<div class="row">${face(a.sp)}<div class="t">${who1(a)}<small>Dreams of the ${ROOMS[a.dream].name}. ${TRAITS[a.trait][0]}.</small><small class="hum">“${JOBLESS}”</small></div>${btn(first?'Feed 2'+PIE:'Welcome!','feed',!first||S.food.pie>=2,'',g.id)}</div>`}
+    if(g.a){const a=g.a,first=!S.animals.length;return`<div class="row">${face(a.sp)}<div class="t">${who1(a)}<small>Dreams of the ${ROOMS[a.dream].name}. ${TRAITS[a.trait][0]}.</small><small class="hum">“${hum(a)}”</small></div>${btn(first?'Feed 2'+PIE:'Welcome!','feed',!first||S.food.pie>=2,'',g.id)}</div>`}
     const G=GUESTS[g.kind];if(g.want){const have=S.dishes[g.want]>0;return`<div class="row">${face('',g.kind)}<div class="t">${G.name}<small>Craving ${low(RECIPES[g.want].name)}</small></div>${btn(have?'Serve it':'Not cooked yet','feed',have,'',g.id)}</div>`}
     return`<div class="row">${face('',g.kind)}<div class="t">${G.name}<small>${g.t>40?'Napping until there is food':'Hungry, will visit again'}</small></div>${btn('Feed '+G.eat+PIE,'feed',S.food.pie>=G.eat,'',g.id)}</div>`}).join('');
   return h||'<p class="sub">Nobody is waiting right now. Tap a room to look after it, or drag the picture to climb the tower.</p>';
@@ -109,7 +109,7 @@ function kitchenView(){
 function nextUp(){const t=TYPES.find(t=>ROOMS[t].from>S.bosses);return t?'The '+ROOMS[t].name+' opens in '+placeName(ROOMS[t].from)+'.':''}
 const pen=(k,id)=>`<button class="pen" data-act="rename" data-arg="${k}:${id}">Rename</button>`;
 // ---------- thoughts: now and then somebody working in view says something ----------
-const JOBLESS='lalala, i’m unemployed',waiting=id=>{const g=S.gate.find(g=>g.a&&g.a.id===id);return g&&g.a};
+const waiting=id=>{const g=S.gate.find(g=>g.a&&g.a.id===id);return g&&g.a};
 const minds={};let talk={id:0,t:6};
 const mind=a=>minds[a.id]||(minds[a.id]=think(S,a));
 function chatter(dt){
@@ -121,7 +121,7 @@ function chatter(dt){
   if(talk.t>0||ui.open||guiding()||feedOpen||bookOpen||S.placing||ui.moving!=null||S.phase==='feast')return;
   const ids=Object.keys(heads).filter(k=>!(rideKey&&heads[k][1]>H*.72)&&heads[k][1]>24&&heads[k][1]<H-12);if(!ids.length){talk.t=3;return}
   const w=ids.filter(k=>waiting(+k)),id=+(w.length&&Math.random()<.6?pick(w):pick(ids)),out=waiting(id),a=out||byId(S,id);if(!a){talk.t=1;return}
-  const s=out?JOBLESS:minds[a.id]=think(S,a);b.innerHTML='<b>'+esc(a.name)+':</b> '+esc(s);b.dataset.id=a.id;b.tabIndex=0;b.classList.add('on');talk={id:a.id,t:4+s.length*.05};
+  const s=out?hum(a):minds[a.id]=think(S,a);b.innerHTML='<b>'+esc(a.name)+':</b> '+esc(s);b.dataset.id=a.id;b.tabIndex=0;b.classList.add('on');talk={id:a.id,t:4+s.length*.05};
 }
 function animalsView(){
   if(ui.who!=null){const a=byId(S,ui.who);if(a)return animalView(a);ui.who=null}
