@@ -292,10 +292,10 @@ function rideText(r){
   const G=GUESTS[r.kind].name,q=S.rooms[r.to],n=roomName(q).replace(/^the /i,''),m=byId(S,r.mum);
   return{guest:`${G} would like to visit the <b>${esc(n)}</b>`,critic:`A food critic wants to see who works in the <b>${esc(n)}</b>`,builder:`A builder can speed up the <b>${esc(n)}</b>`,delivery:`A delivery for the <b>${esc(n)}</b>: ${low(FOODS[r.f]||'')}`,spender:`A big spender is off to the <b>${esc(n)}</b>`,baby:`A lost little ${G.toLowerCase()} is looking for <b>${esc(m?m.name:'someone')}</b> in the ${esc(n)}`,hire:r.a?`${esc(r.a.name)} the ${SPECIES[r.a.sp][0]} dreams of the <b>${esc(n)}</b>`:''}[r.who];
 }
-function drawRide(){
-  const r=S.ride,on=!!r&&r.s==='ride',show=!!r&&!S.placing&&ui.moving==null&&S.phase!=='feast',key=show?r.id+r.s:'';$('drive').hidden=!on;$('climb').hidden=on;if(key===rideKey)return;rideKey=key;$('ride').hidden=!show;$('ride').classList.toggle('go',on);if(!show)return;
-  $('ride').innerHTML=(r.a?face(r.a.sp):face('',r.kind))+`<span>${rideText(r)}${S.bosses?'<small>'+placeName(region(r.to))+'</small>':''}</span>`+(r.s==='wait'?'<button id="rideGo">Drive</button><button id="rideNo" aria-label="Not now">✕</button>':'');
-  $('ride').querySelectorAll('canvas').forEach(e=>iconCanvas(e,e.dataset.who,e.dataset.kind));
+function drawRide(){ // waiting: a bar over the ground floor. Driving: the controls take the panel's place, so nothing covers the lift
+  const r=S.ride,on=!!r&&r.s==='ride',show=!!r&&!S.placing&&ui.moving==null&&S.phase!=='feast',key=show?r.id+r.s:'';$('drive').hidden=!on;$('panel').inert=on;$('climb').hidden=on;if(key===rideKey)return;rideKey=key;$('ride').hidden=!show||on;$('climb').classList.toggle('lift',show&&!on);if(!show)return;
+  const el=$(on?'driveT':'ride');el.innerHTML=(r.a?face(r.a.sp):face('',r.kind))+`<span>${rideText(r)}${S.bosses?'<small>'+placeName(region(r.to))+'</small>':''}</span>`+(on?'':'<button id="rideGo">Drive</button><button id="rideNo" aria-label="Not now">✕</button>');
+  el.querySelectorAll('canvas').forEach(e=>iconCanvas(e,e.dataset.who,e.dataset.kind));if(!on){$('ride').style.maxWidth=Math.min(430,LAY.shaft*cv.clientWidth/W-12)+'px';$('climb').style.setProperty('--bar',$('ride').offsetHeight+12+'px')}
 }
 $('ride').addEventListener('click',e=>{if(e.target.closest('#rideGo'))goRide();else if(e.target.closest('#rideNo')){wake();noRide(S);drawRide()}});
 for(const[id,d]of[['goUp',1],['goDown',-1]]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();wake();try{b.setPointerCapture(e.pointerId)}catch(_){}steer(d)});for(const n of['pointerup','pointercancel','lostpointercapture','blur'])b.addEventListener(n,()=>steer(0));b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();steer(d)}});b.addEventListener('keyup',()=>steer(0))}
@@ -376,7 +376,7 @@ function useSave(d){S=d.S;const q=Math.max(0,(Date.now()-d.at)/1000);catchUp(S,q
 function movedIn(n){lookAt('top');const B=bossAt(n);modal('The '+B.name+' moved in!',`<p>It has taken a big floor of its own above ${placeName(n)}.</p><p class="good">${B.perk}</p><p>There is room to build above it now. Welcome to ${placeName(n+1)}!</p>${newRoom(n+1)?`<p class="good">New room: ${ROOMS[newRoom(n+1)].name}. ${ROOMS[newRoom(n+1)].job}</p>`:''}`,[['Keep building','close']])}
 
 // ---------- run ----------
-function resize(){const b=$('stage').getBoundingClientRect();if(b.width<10||b.height<10)return;layout(b.width,b.height,Math.min(3,devicePixelRatio||1));if(S)place(S,0)}
+function resize(){rideKey="";const b=$('stage').getBoundingClientRect();if(b.width<10||b.height<10)return;layout(b.width,b.height,Math.min(3,devicePixelRatio||1));if(S)place(S,0)}
 let then=0,saveT=0,uiT=0;
 function step(dt){if(!ui.open)for(let left=dt;left>0;left-=.05)tick(S,Math.min(.05,left));while(event.length)react(event.shift())}
 function frameLoop(now){
