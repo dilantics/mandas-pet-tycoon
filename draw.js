@@ -31,7 +31,7 @@ const regionInView=S=>Math.max(0,Math.min(S.bosses,Math.floor((view.cam+H/2-41)/
 // ---------- sprites ----------
 function rows(b,r,p,x,y,s,flip,over){const n=r[0].length;
   r.forEach((row,j)=>{for(let i=0;i<n;){let m=i+1;while(m<n&&row[m]===row[i])m++;if(row[i]!=='.'){b.fillStyle=over||p[row[i]];b.fillRect(x+(flip?n-m:i)*s,y+j*s,(m-i)*s,s)}i=m}})}
-const sprite=(id,x,y,flip)=>rows(c,SPR[id].r,SPR[id].p,Math.round(x),Math.round(y),1,flip);
+const sprite=(id,x,y,flip)=>rows(c,SPR[id].r,SPR[id].p,Math.round(x+8-SPR[id].r[0].length/2),Math.round(y),1,flip); // x is the left of a 16 wide spot; other widths are centered on it
 // 9x9 ingredient pictures, drawn for this game
 const FOOD_ART={
   pie:[{a:'#ffe0ac',b:'#c07c3c',c:'#8a4a20'},'.........|..aaaaa..|.aabaaba.|aaaaaaaaa|bbbbbbbbb|.bcbcbcb.|.bbbbbbb.|.........'],
@@ -74,8 +74,10 @@ function dressed(el){const b=el.getContext('2d');el.width=24;el.height=28;manda(
 function wearIcon(el,kind,id){const b=el.getContext('2d');el.width=24;el.height=28;manda(9,27,false,b,{[kind]:id})}
 function iconCanvas(el,who,kind){
   if(el.dataset.food){el.width=9;el.height=9;foodIcon(el.getContext('2d'),el.dataset.food,0,0);return}
+  if(el.dataset.boss){const A=BOSS_ART[el.dataset.boss],q=A.f.idle.r;el.width=q[0].length;el.height=q.length;rows(el.getContext('2d'),q,A.p,0,0,1,true);return}
   if(el.dataset.wear){const[k,id]=el.dataset.wear.split(':');wearIcon(el,k,id);return}
 const b=el.getContext('2d');el.width=el.height=who?16:20;b.clearRect(0,0,20,20);
+  if(who&&!SPR[who+'_icon']){const A=SPR[who],w=A.r[0].length,h=A.r.length,n=Math.max(16,w,h);if(!el.closest('.no'))el.style.background='#5f5596';el.width=el.height=n;rows(b,A.r,A.p,Math.floor((n-w)/2),Math.floor((n-h)/2),1);return} // wild ones have no portrait, so show the whole animal
   if(who)rows(b,SPR[who+'_icon'].r,SPR[who+'_icon'].p,0,0,1);else{wild(kind,kind==='bear'?1:5,18,false,0,b)}}
 // the wild animals are Legend of Manda's own block drawings. They face left; flip turns them right
 function wild(kind,x,y,flip,t,ctx){
@@ -225,17 +227,29 @@ function drawAll(S,ui,dt){
   const s0=2;box(s0+2,g-27,2,27,'#5b3f25');box(s0+50,g-27,2,27,'#5b3f25');const call=S.gate.length&&S.phase!=='feast'&&Math.floor(blink*1.2)%2;box(s0,g-29,54,11,call?'#fff4dc':'#8a6538');txt(call?'HUNGRY':'RESCUE',s0+3,g-27,call?'#8a1c34':'#fff4dc');
   let gx=4;const gs=S.gate.slice(0,3),mx=66;
   gs.forEach((a,n)=>{const nap=!a.a&&!a.want&&a.t>40,hop=!nap&&Math.floor(blink*4+n)%6===0?2:0;
-    if(a.a)sprite(a.a.sp,gx,g-10-hop);else wild(a.kind,gx+2,g-hop,true);
+    if(a.a){sprite(a.a.sp,gx,g-SPR[a.a.sp].r.length-hop);heads[a.a.id]=[gx+8,g-SPR[a.a.sp].r.length]}else wild(a.kind,gx+2,g-hop,true);
     if(nap)txt('z',gx+11,Math.round(g-17-blink*.7%1*3),'#d8e8ff');gx+=a.kind==='bear'?21:17});
   manda(mx,g,true,null,S.wear);if(ui.sel===-1&&gs.length&&S.food.pie>=2)pie(mx-10,g-5);
   if(S.cooking||S.coming.length){const x=mx+12,k=blink*1.2%1;box(x,g-3,11,3,'#ff8a3a');box(x+(Math.floor(blink*8)%2?2:5),g-4,3,2,'#ffcf4a');box(x-1,g-11,13,8,'#4a4e62');box(x-2,g-12,15,2,'#7a8098');
     for(const o of[0,.5]){const q=(k+o)%1;c.globalAlpha=1-q;box(Math.round(x+3+o*8),Math.round(g-15-q*10),3,2,'#fff4dc');c.globalAlpha=1}}
   // visitors
-  for(const v of S.visitors){const[x,y,f,still]=visitorAt(v);if(y<-4||y>H+22)continue;if(v.s==='up'||v.s==='down'){box(L.shaft,Math.round(y),15,2,'#c98d4a')}wild(v.kind,x,y,!!f,still?0:v.t);if(v.gold){const k=Math.floor(blink*5)%2;star(x+2+k,y-24-k,'#ffd84a');box(x-3,y-4-k*3,1,1,'#fff8b0');box(x+13,y-10+k*3,1,1,'#fff8b0');txt('TAP',x+6,y-34,'#ffd84a','center','#17132c')}else if(v.s==='stay'&&v.t>1)heart(x+3,y-20-Math.floor(blink*3)%2,'#ff8fc0')}
+  for(const v of S.visitors){const[x,y,f,still]=visitorAt(v);if(y<-4||y>H+22)continue;if(v.s==='up'||v.s==='down'){box(L.shaft,Math.round(y),15,2,'#c98d4a')}wild(v.kind,x,y,!!f,still?0:v.t);if(v.gold){const k=Math.floor(blink*5)%2;star(x+2+k,y-24-k,'#ffd84a');box(x-3,y-4-k*3,1,1,'#fff8b0');box(x+13,y-10+k*3,1,1,'#fff8b0');txt('TAP',x+6,y-34,'#ffd84a','center','#17132c')}else if(v.f&&(v.s==='in'||v.s==='up'||v.s==='go')&&v.kind!=='llama'){box(x-1,y-25,11,10,'#fff4dc');box(x+3,y-15,2,2,'#fff4dc');foodIcon(c,v.f,x,y-24)}else if(v.sad){if(v.s==='stay'||v.s==='back'){box(Math.round(x)+4,Math.round(y)-20+Math.floor(blink*3)%2,2,3,'#7ab0ff')}}else if(v.s==='stay'&&v.t>1)heart(x+3,y-20-Math.floor(blink*3)%2,'#ff8fc0')}
+  drawLift(S,L,g);
   for(const d of S.drops){const[x,y]=dropAt(d);coin(x,y-(d.t<.4?Math.sin(d.t/.4*Math.PI)*7:Math.floor(blink*3+d.id)%2))}
   drawBoss(S,L,g);
   for(const f of floats){f.t+=dt;c.globalAlpha=Math.max(0,Math.min(1,(1.3-f.t)*3));const y=Math.round(f.y+g-f.g-f.t*13);if(f.k==='heart')heart(f.x,y,'#ff8fc0');else if(f.k==='food'){foodIcon(c,f.f,f.x-4,y);if(f.n>1)txt('x2',f.x+7,y+1,'#fff4dc','left','#17132c')}else txt(f.s,Math.round(f.x),y,f.col,'center','#17132c');c.globalAlpha=1}
   for(let i=floats.length;i--;)if(floats[i].t>1.25)floats.splice(i,1);
+}
+// the passenger and the car the player drives
+function drawLift(S,L,g){
+  const r=S.ride;if(!r)return;const y=Math.round(g-r.y),x=L.shaft,q=L.rooms[r.to],go=r.s==='ride',goal=g-floorH(r.to),off=Math.abs(goal-y);
+  if(go&&q){const near=off<=LIFT.spot?'#9fe08a':off<=LIFT.near?'#ffd84a':'#fff4dc';if(inView(q)){frame(q,Math.floor(blink*4)%2?near:'#8a7038');box(x+15,goal-1,4,3,near);box(x-3,goal-1,3,3,near)}
+    if(off>LIFT.near){const up=goal<y,ay=up?y-34:y+8;for(let k=0;k<4;k++)box(x+7-k,ay+(up?k:3-k)+(Math.floor(blink*4)%2),1+k*2,1,'#ffd84a')}}
+  if(y<-4||y>H+30)return;
+  if(r.s!=='wait'){box(x,y-24,15,1,'#ffd84a');box(x,y-24,1,24,'#c98d4a');box(x+14,y-24,1,24,'#c98d4a');box(x,y,15,3,off<=LIFT.spot?'#9fe08a':'#ffd84a')}
+  if(r.a)sprite(r.a.sp,x,y-SPR[r.a.sp].r.length);else wild(r.kind,x+(r.kind==='bear'?-1:3),y,false,0);
+  if(r.s==='wait'){const b=Math.floor(blink*3)%2,by=y-(r.kind==='llama'&&!r.a?32:29)-b;box(x-10,by,35,10,'#ffd84a');box(x+6,by+10,3,2,'#ffd84a');txt('LIFT',x+8,by+1,'#4a1c2c','center')}
+  else{const by=y-(r.kind==='llama'&&!r.a?0:0)-36;if(!go||off<=LIFT.near){box(x+2,by,11,10,'#fff4dc');({critic:()=>star(x+4,by+1,'#e0a020'),builder:()=>{box(x+4,by+2,7,3,'#8a8f9a');box(x+7,by+5,1,4,'#7c5a36')},delivery:()=>foodIcon(c,r.f,x+3,by+1),spender:()=>coin(x+5,by+3),baby:()=>heart(x+5,by+3,'#ff6a90'),hire:()=>heart(x+5,by+3,'#ff6a90'),guest:()=>coin(x+5,by+3)})[r.who]()}}
 }
 const dropAt=d=>{const q=LAY.rooms[d.i];return[q.x+30+Math.round(d.x*Math.max(4,q.w-66)),q.y+q.h-6]};
 // the boss waiting on the roof, and the feast

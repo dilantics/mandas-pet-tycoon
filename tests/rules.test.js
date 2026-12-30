@@ -14,7 +14,7 @@ const feedBoss=S=>{const o=R.bossOrder(S);for(const k in o)S.dishes[k]=o[k];S.fo
 
 test('every animal, boss and costume has art, and every animal loves exactly one dish',()=>{
   const loved=R.BOOK.flatMap(k=>R.RECIPES[k].loves);
-  for(const s of Object.keys(R.SPECIES)){assert.ok(art.SPR[s]&&art.SPR[s+'_icon'],s);assert.equal(loved.filter(x=>x===s).length,1,s)}
+  for(const s of Object.keys(R.SPECIES)){assert.ok(art.SPR[s],s);assert.ok(art.SPR[s].r.every(r=>r.length===art.SPR[s].r[0].length),s);assert.equal(loved.filter(x=>x===s).length,1,s)}
   for(const k of R.BOOK)assert.ok(R.RECIPES[k].loves.length,k);
   for(const b of R.BOSSES)assert.ok(art.BOSS_ART[b.id]?.f.idle&&art.BOSS_ART[b.id].f.idle2,b.id);
   for(const w of[...art.HATS,...art.SHIRTS])assert.ok(R.WEAR_COST[w.id],w.id);
@@ -80,4 +80,59 @@ test('every animal has something sensible to say, wherever it is',()=>{
     if(where!=='meadow')S.rooms[9].w=where==='room'?[a.id,S.rooms[9].w[0]]:[a.id];if(where==='tired')a.energy=5;
     const[w,y]=R.thoughts(S,a);assert.ok(w.length+y.length>1);for(const t of[...w,...y])assert.ok(t.length<=100&&!/undefined|null|NaN|\[/.test(t),t);
   }
+});
+test('PawBook: news, small talk and likes work, and the feed never grows without end',()=>{
+  const S=tower(2);S.regulars=['bunny','bear'];for(const b of R.BOSSES)assert.ok(R.BOSS_POSTS[b.id]?.length,b.id);
+  for(let k=0;k<400;k++)R.smallTalk(S);const a=S.animals[3];
+  for(const e of[{type:'welcome',a},{type:'dream',a,i:9},{type:'cooked',k:'tart',first:1},{type:'built',i:9},{type:'up',i:9},{type:'eagle'},{type:'done',n:1},{type:'home',a},{type:'gold'},{type:'named',a}])assert.ok(R.newsPost(S,e),e.type);
+  assert.equal(R.newsPost(S,{type:'made',i:1}),null);assert.equal(S.feed.length,R.FEED_MAX);
+  for(const p of S.feed){assert.ok(p.by.n&&p.text&&p.text.length<=130,p.text);assert.ok(!/undefined|null|NaN/.test(JSON.stringify(p)),JSON.stringify(p))}
+  const h=S.hearts;assert.equal(R.likePost(S,S.feed[0].id),true);assert.notEqual(R.likePost(S,S.feed[0].id),true);assert.equal(S.hearts,h+1);
+  const old=R.newGame();delete old.feed;assert.equal(R.smallTalk(old),null);R.catchUp(old,1e6);
+  const T=tower(0);R.catchUp(T,86400);assert.ok(T.feed.length>=3&&T.feed.every((p,i)=>!i||p.at<=T.feed[i-1].at));
+});
+test('save codes: a tower survives the trip, and bad codes are refused',async()=>{
+  const S=tower(2);S.regulars=['bunny'];S.animals[0].name='Zoé 🐾';for(let k=0;k<20;k++)R.smallTalk(S);for(let k=0;k<2000;k++)R.tick(S,.05);R.event.length=0;const now=1.8e12;
+  const code=await R.packSave(S,now-1000),d=await R.openSave('  '+code.replace(/(.{60})/g,'$1\n'),now);assert.equal(typeof d,'object',d);
+  assert.equal(d.at,now-1000);assert.deepEqual(d.S,JSON.parse(JSON.stringify({...S,visitors:[],drops:[],ride:null,unread:S.unread||0})));
+  assert.equal((await R.openSave(await R.packSave(S,now*2),now)).at,now); // a clock from the future earns nothing
+  for(const bad of['','hello',code.slice(0,-9),code.slice(0,20),code.replace(/.$/,'#'),'RT1p.'+R.sum('e30=')+'.e30='])assert.equal(typeof await R.openSave(bad,now),'string',bad.slice(0,30));
+  for(const f of[()=>R.newGame(),()=>tower(0),()=>tower(4)])assert.ok(R.checkSave(f()));
+  const evil=(f)=>{const T=JSON.parse(JSON.stringify(S));f(T);return R.checkSave(T)},x='<img src=x onerror=alert(1)>';
+  for(const f of[T=>T.rooms[0].type=x,T=>T.rooms[0].type='constructor',T=>T.animals[0].sp=x,T=>T.animals[0].trait=x,T=>T.animals[0].id=x,T=>T.coins=x,T=>T.coins=null,T=>T.food[x]=1,T=>T.dishes.nope=2,T=>T.gate=[{id:1,t:0,kind:x}],T=>T.feed[0].likes=x,T=>T.feed[0].id=x,T=>T.feed[0].by={boss:x,n:'a'},T=>T.rooms.pop(),T=>T.rooms[0].w=[99999],T=>T.wear.hat=x,T=>T.bosses=1e9,T=>T.phase='nope',T=>delete T.animals])assert.equal(evil(f),null,String(f));
+  assert.ok(evil(T=>T.feed[0].text=x)); // free text is allowed, and always shown as plain text
+});
+test('PawBook chatter: no unfilled blanks, riddles get answers, gifts pay once',()=>{
+  const S=tower(2);S.regulars=['bunny'];let gifts=0,riddles=0;
+  for(let k=0;k<1500;k++){const p=R.smallTalk(S);if(!p)continue;assert.ok(!/[{}]|undefined|null|NaN|false/.test(p.text+p.re.map(q=>q.t).join()),p.text);
+    if(p.gift){gifts++;const c=S.coins,g=p.gift;assert.equal(R.takeGift(S,p.id),g);assert.equal(S.coins,c+g);assert.ok(!R.takeGift(S,p.id))}
+    const r=R.RIDDLES.find(q=>q[0]===p.text);if(r){riddles++;assert.equal(p.re[1].t,r[1])}}
+  assert.ok(gifts>5&&riddles>5);
+});
+test('guests ride to a room that makes what they want, buy one, and leave sad when it is sold out',()=>{
+  const S=tower(1);S.regulars=['bear'];let bought=0,sad=0;S.food.honey=60;
+  for(let k=0;k<12000;k++){R.tick(S,.05);for(const v of S.visitors)if(v.f){assert.ok(R.LIKES.bear.includes(v.f));if(v.sad)sad++}bought+=R.event.filter(e=>e.type==='love').length;R.event.length=0}
+  assert.ok(bought>10);
+  const T=tower(0);T.regulars=['bunny'];T.food.carrot=0;const v={id:1,kind:'bunny',to:3,f:'carrot',s:'stay',t:99,k:0};T.visitors=[v];const h=T.hearts;R.tick(T,.05);assert.equal(v.sad,1);assert.equal(T.hearts,h);
+});
+const wait=(S,o)=>S.ride={id:999,kind:'bunny',who:'guest',to:9,y:0,v:0,dir:0,s:'wait',t:0,idle:0,...o};
+function drive(S){R.board(S);const g=R.floorH(S.ride.to);for(let k=0;k<4000&&S.ride;k++){const r=S.ride,d=g-r.y-r.v*.07;r.dir=Math.abs(d)<3?0:Math.sign(d);R.liftTick(S,.0167)}}
+test('the lift: every kind of passenger can be driven, or left alone',()=>{
+  for(const lv of R.LIFT.v.keys()){const S=tower(2);S.lift.lv=lv;S.regulars=['bunny'];wait(S,{to:18});const c=S.coins;drive(S);assert.equal(S.ride,null);assert.ok(S.coins>c,'speed '+lv);assert.equal(R.event.filter(e=>e.type==='ride').length,1);R.event.length=0}
+  const mk=(o,f)=>{const S=tower(1);S.regulars=['bear'];if(f)f(S);wait(S,o);drive(S);assert.equal(S.ride,null);R.event.length=0;return S};
+  assert.ok(mk({who:'delivery',f:'honey',to:5},S=>{S.food.honey=0}).food.honey>=20);
+  assert.equal(mk({who:'spender',f:'honey',to:5},S=>{S.food.honey=30}).food.honey,R.KEEP);
+  assert.ok(mk({who:'builder',to:8},S=>{S.rooms[8].work={s:1000,of:1000}}).rooms[8].work.s<=850);
+  {const S=tower(1),h=S.hearts;wait(S,{who:'baby',mum:S.animals[0].id});drive(S);assert.ok(S.hearts>=h+13)}R.event.length=0;
+  {const S=tower(1),a=R.born(S,'redpanda');wait(S,{who:'hire',a});drive(S);assert.equal(S.gate[0].a,a)}R.event.length=0;
+  {const S=tower(1);S.regulars=['bear'];wait(S);const c=S.coins;for(let k=0;k<900;k++)R.liftTick(S,.05);assert.equal(S.ride,null);assert.equal(S.coins,c)} // nobody drove: they take the stairs, no penalty
+  {const S=tower(1);S.lift.op=S.lift.own=1;wait(S);const c=S.coins;for(let k=0;k<600&&S.ride;k++)R.liftTick(S,.05);assert.ok(S.coins>c)}R.event.length=0; // the operator does
+  const seen={};{const S=tower(2);S.regulars=['bear','bird'];S.made.eggs=1;S.rooms[8].work={s:900,of:900};S.food.honey=90;S.food.carrot=0;for(let k=0;k<600;k++){const r=R.newRide(S);seen[r.who]=1;assert.ok(S.rooms[r.to].type)}}
+  assert.deepEqual(Object.keys(seen).sort(),['baby','builder','critic','delivery','guest','hire','spender']);
+});
+test('the scrapbook holds every animal, dish and boss once, and each full page pays once',()=>{
+  const all=k=>R.PAGES.filter(p=>p.kind===k).flatMap(p=>p.list).sort();
+  assert.deepEqual(all('animal'),Object.keys(R.SPECIES).sort());assert.deepEqual(all('dish'),R.BOOK.slice().sort());assert.equal(all('boss').length,11);
+  const S=tower(0),p=R.PAGES[1];assert.notEqual(R.claimPage(S,p.id),true);for(const x of p.list)S.met[x]=1;const c=S.coins;assert.equal(R.claimPage(S,p.id),true);assert.equal(S.coins,c+R.pageGift(p).coins);assert.notEqual(R.claimPage(S,p.id),true);
+  const old=R.newGame();for(const k of['book','lift','ride','riderIn'])delete old[k];const up=R.upgradeSave(old);assert.deepEqual([up.book,up.lift.lv,up.riderIn],[{},0,45]);
 });

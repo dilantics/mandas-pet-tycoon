@@ -6,13 +6,25 @@ const ui={sel:-1,moving:null,tab:'gate',cost:[],open:false,pick:null,who:null,la
 
 // ---------- sound: everything here is from Legend of Manda ----------
 let quiet=false;try{quiet=localStorage.getItem(KEY+'-quiet')==='1'}catch(e){}
-const music=new Audio('audio/hill-country.mp3');music.loop=true;music.volume=.28;music.preload='none';
+// music: a shuffled mix. Four songs from the start, and every region reached adds its own
+const SONGS=[['hill-country','Long Afternoon',0],['lofi-porch','Porch Light',0],['lofi-crumbs','Warm Crumbs',0],['lofi-hammock','Hammock Weather',0],['lofi-redwood','Mossy Steps',1],['lofi-bamboo','Tea at Dawn',2],['lofi-marsh','Firefly Hour',3],['lofi-hollow','Honey Waltz',5],['lofi-coral','Slow Tide',6],['lofi-taiga','Night Pines',7],['lofi-polar','Snowed In',8],['lofi-peak','Above the Weather',9],['lofi-badlands','Dust and Dusk',10]];
+const VOL=.3,music={a:null,now:null,bag:[],bad:{},
+  list:()=>SONGS.filter(s=>s[2]<=(S?S.bosses:0)&&!music.bad[s[0]]),
+  draw(){ // play every song once, in a random order, before any of them comes around again
+    const L=music.list();if(!L.length){music.bad={};return SONGS[0]}
+    music.bag=music.bag.filter(s=>L.includes(s));if(!music.bag.length){music.bag=L.slice().sort(()=>Math.random()-.5);if(music.bag.length>1&&music.bag[0]===music.now)music.bag.push(music.bag.shift())}
+    return music.bag.shift()},
+  fresh(s){if(s[2]&&!music.bag.includes(s))music.bag.unshift(s)}, // a song you have just unlocked is up next
+  next(){music.now=music.draw();const a=music.a||(music.a=new Audio());if(!a.onended){a.volume=VOL;a.onended=()=>{music.wait=setTimeout(()=>{if(!quiet&&!document.hidden)music.next().catch(()=>{})},1800)};a.onerror=()=>{if(!music.now)return;music.bad[music.now[0]]=1;if(music.list().length&&!quiet)music.next().catch(()=>{})}}
+    a.src='audio/'+music.now[0]+'.mp3';return a.play()},
+  play(){clearTimeout(music.wait);return music.now&&!music.a.ended&&!music.a.error?music.a.play():music.next()},
+  pause(){clearTimeout(music.wait);if(music.a)music.a.pause()}};
 const clips={},lastPlay={};
 function sfx(n,vol){if(quiet||!awake)return;const now=performance.now();if(now-(lastPlay[n]||0)<90)return;lastPlay[n]=now;
   const a=clips[n]||(clips[n]=new Audio('audio/'+n+'.mp3'));a.volume=vol||.4;try{a.currentTime=0}catch(e){}a.play().catch(()=>{})}
 let awake=false;
 function wake(){if(awake)return;awake=true;if(!quiet)music.play().catch(()=>{awake=false})}
-function setQuiet(q){quiet=q;try{localStorage.setItem(KEY+'-quiet',q?'1':'0')}catch(e){}if(q)music.pause();else music.play().catch(()=>{})}
+function setQuiet(q){quiet=q;try{localStorage.setItem(KEY+'-quiet',q?'1':'0')}catch(e){}if(q)music.pause();else{awake=true;music.play().catch(()=>{})}}
 
 // ---------- save ----------
 function save(){try{localStorage.setItem(KEY,JSON.stringify({S,at:Date.now()}))}catch(e){}}
@@ -20,12 +32,12 @@ function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.S){d.S
 
 // ---------- messages ----------
 let toastT=0;function toast(m){if(!m)return;const t=$('toast');t.textContent=m;t.classList.add('on');toastT=2.6}
-const COL={coins:'#ffd84a',food:'#ffc890',hearts:'#ff8fc0'};
+const COL={sad:'#9ab8e8',coins:'#ffd84a',food:'#ffc890',hearts:'#ff8fc0'};
 const low=t=>t.charAt(0).toLowerCase()+t.slice(1);
 function float(i,s,k,x){const q=LAY.rooms[i];if(!q||!inView(q))return;const o={t:0,g:LAY.ground};
   if(k==='heart')Object.assign(o,{k,x:q.x+q.w/2+(x||0),y:q.y+16});else if(k==='food')Object.assign(o,{k,f:s,n:x,x:q.x+q.w*.55,y:q.y+14});else Object.assign(o,{s,col:COL[k]||'#fff',x:q.x+q.w*(k==='coins'?.62:.4),y:q.y+22});floats.push(o)}
 function react(e){
-  const a=e.a,near=e.i==null||(LAY.rooms[e.i]&&inView(LAY.rooms[e.i]));
+  newsPost(S,e);const a=e.a,near=e.i==null||(LAY.rooms[e.i]&&inView(LAY.rooms[e.i]));
   switch(e.type){
     case'made':float(e.i,e.f,'food',e.n);break;
     case'love':for(let n=0;n<Math.min(3,e.h);n++)float(e.i,'','heart',n*7-7);break;
@@ -37,6 +49,11 @@ function react(e){
     case'welcome':sfx('befriended');toast(e.isNew?'New animal: '+SPECIES[a.sp][0]+'!':a.name+' joined you!');ui.sel=-1;ui.pick=null;ui.who=null;break;
     case'moved':if(!e.quiet)sfx('swap',.3);break;
     case'dream':sfx('reward');toast(a.name+' got their dream job! +8 hearts');break;
+    case'soldout':if(near)float(e.i,'OUT OF '+FOODS[e.f].toUpperCase().split(' ').pop(),'sad');break;
+    case'rider':sfx('reward',.15);break;
+    case'ride':{const spot=e.how==='spot',who=GUESTS[e.kind].name,c=e.c?' +'+big(e.c)+' coins':'';sfx(spot?'reward':'feed',.35);if(near)for(let n=0;n<3;n++)float(e.i,'','heart',n*7-7);
+      const m={guest:'Thanks for the ride!'+c,critic:e.note==='good'?'The food critic loved the staff!'+c:'The food critic wanted two well-suited workers.'+c,builder:'The builder got to work. That job will be done sooner!',delivery:'Delivered! The '+low(FOODS[e.f]||'')+' shelf is full.',spender:e.note?'The big spender bought '+e.note+' '+low(FOODS[e.f]||'')+'!'+c:'Nothing left to buy up here.'+c,baby:'The little '+who.toLowerCase()+' found '+((byId(S,e.mum)||{}).name||'a friend')+'! +'+e.h+' hearts',hire:(e.rider?e.rider.name:'')+' loved the tour and is waiting at the gate!'}[e.who];toast((spot?'Perfect stop! ':'')+m);break}
+    case'page':sfx('finale',.3);toast('Page complete! +'+big(e.coins)+' coins and +'+e.hearts+' hearts');break;
     case'gold':sfx('reward');toast(e.k==='build'?'The golden guest pushed the building work along!':e.k==='cook'?'The golden guest helped in the kitchen!':'The golden guest left '+e.c.toLocaleString('en-US')+' coins!');break;
     case'spot':toast(roomName(S.rooms[e.i])+' is in a great spot! +8 hearts');break;
     case'home':sfx('befriended');toast(a.name+' found a new home! +10 hearts');break;
@@ -48,7 +65,7 @@ function react(e){
       modal('The '+B.name+' is here',`<p>It has settled on the roof, and nobody can build any higher until it is fed.</p><p>It wants ${list(Object.keys(o).map(k=>(o[k]>1?o[k]+' × ':'')+low(RECIPES[k].name)))}, and ${mealPies(S)} pies.</p>`,[['Let’s cook','close']]);break}
     case'mealstart':sfx('feed');clear();lookAt(S.bosses);break;
     case'feast':sfx('eagle');clear();lookAt('top');setTimeout(()=>sfx('feed'),1500);break;
-    case'done':sfx('finale');clear();ui.tab='gate';save();movedIn(e.n);break;
+    case'done':sfx('finale');for(const s of SONGS)if(s[2]===S.bosses)music.fresh(s);clear();ui.tab='gate';save();movedIn(e.n);break;
   }
 }
 const clear=()=>{ui.sel=-1;ui.moving=null;ui.pick=null;ui.who=null};
@@ -69,7 +86,7 @@ const suits=(a,t)=>stars(a.sk[ROOMS[t].skill])+(a.dream===t?' <b class="dj">Drea
 function gateView(){
   let h='';
   h=S.gate.map(g=>{
-    if(g.a){const a=g.a,first=!S.animals.length;return`<div class="row">${face(a.sp)}<div class="t">${who1(a)}<small>Dreams of the ${ROOMS[a.dream].name}. ${TRAITS[a.trait][0]}.</small></div>${btn(first?'Feed 2'+PIE:'Welcome!','feed',!first||S.food.pie>=2,'',g.id)}</div>`}
+    if(g.a){const a=g.a,first=!S.animals.length;return`<div class="row">${face(a.sp)}<div class="t">${who1(a)}<small>Dreams of the ${ROOMS[a.dream].name}. ${TRAITS[a.trait][0]}.</small><small class="hum">“${JOBLESS}”</small></div>${btn(first?'Feed 2'+PIE:'Welcome!','feed',!first||S.food.pie>=2,'',g.id)}</div>`}
     const G=GUESTS[g.kind];if(g.want){const have=S.dishes[g.want]>0;return`<div class="row">${face('',g.kind)}<div class="t">${G.name}<small>Craving ${low(RECIPES[g.want].name)}</small></div>${btn(have?'Serve it':'Not cooked yet','feed',have,'',g.id)}</div>`}
     return`<div class="row">${face('',g.kind)}<div class="t">${G.name}<small>${g.t>40?'Napping until there is food':'Hungry, will visit again'}</small></div>${btn('Feed '+G.eat+PIE,'feed',S.food.pie>=G.eat,'',g.id)}</div>`}).join('');
   return h||'<p class="sub">Nobody is waiting right now. Tap a room to look after it, or drag the picture to climb the tower.</p>';
@@ -92,23 +109,24 @@ function kitchenView(){
 function nextUp(){const t=TYPES.find(t=>ROOMS[t].from>S.bosses);return t?'The '+ROOMS[t].name+' opens in '+placeName(ROOMS[t].from)+'.':''}
 const pen=(k,id)=>`<button class="pen" data-act="rename" data-arg="${k}:${id}">Rename</button>`;
 // ---------- thoughts: now and then somebody working in view says something ----------
-const minds={};let feed3=[],talk={id:0,t:6};
+const JOBLESS='lalala, i’m unemployed',waiting=id=>{const g=S.gate.find(g=>g.a&&g.a.id===id);return g&&g.a};
+const minds={};let talk={id:0,t:6};
 const mind=a=>minds[a.id]||(minds[a.id]=think(S,a));
 function chatter(dt){
   const b=$('bubble');talk.t-=dt;
-  if(talk.id){const p=heads[talk.id],off=!p||talk.t<=0||S.placing||ui.moving!=null||S.phase==='feast'||!byId(S,talk.id);
+  if(talk.id){const p=heads[talk.id],off=!p||talk.t<=0||S.placing||ui.moving!=null||S.phase==='feast'||!(byId(S,talk.id)||waiting(talk.id));
     if(off){b.classList.remove('on');b.tabIndex=-1;talk={id:0,t:9+Math.random()*8};return}
     const r=cv.getBoundingClientRect(),st=$('stage').getBoundingClientRect(),w=b.offsetWidth,x=p[0]/W*r.width,y=(p[1]-3)/H*r.height,l=Math.max(6,Math.min(st.width-w-6,x-w/2)),under=y-b.offsetHeight<4;
     b.style.transform=`translate(${Math.round(l)}px,${Math.round(under?y+22/H*r.height:y-b.offsetHeight-6)}px)`;b.style.setProperty('--tip',Math.round(x-l)+'px');b.classList.toggle('under',under);return}
-  if(talk.t>0||ui.open||S.placing||ui.moving!=null||S.phase==='feast')return;
-  const ids=Object.keys(heads).filter(k=>heads[k][1]>24&&heads[k][1]<H-12);if(!ids.length){talk.t=3;return}
-  const a=byId(S,+pick(ids));if(!a){talk.t=1;return}
-  const s=minds[a.id]=think(S,a);feed3=[{id:a.id,s},...feed3.filter(o=>o.id!==a.id)].slice(0,3);b.innerHTML='<b>'+esc(a.name)+':</b> '+esc(s);b.dataset.id=a.id;b.tabIndex=0;b.classList.add('on');talk={id:a.id,t:4+s.length*.05};
+  if(talk.t>0||ui.open||feedOpen||bookOpen||S.placing||ui.moving!=null||S.phase==='feast')return;
+  const ids=Object.keys(heads).filter(k=>!(rideKey&&heads[k][1]>H*.72)&&heads[k][1]>24&&heads[k][1]<H-12);if(!ids.length){talk.t=3;return}
+  const w=ids.filter(k=>waiting(+k)),id=+(w.length&&Math.random()<.6?pick(w):pick(ids)),out=waiting(id),a=out||byId(S,id);if(!a){talk.t=1;return}
+  const s=out?JOBLESS:minds[a.id]=think(S,a);b.innerHTML='<b>'+esc(a.name)+':</b> '+esc(s);b.dataset.id=a.id;b.tabIndex=0;b.classList.add('on');talk={id:a.id,t:4+s.length*.05};
 }
 function animalsView(){
   if(ui.who!=null){const a=byId(S,ui.who);if(a)return animalView(a);ui.who=null}
   const idle=a=>roomOf(S,a.id)<0?0:1,L=S.animals.slice().sort((a,b)=>idle(a)-idle(b)||a.id-b.id);
-  return`<p class="sub">You have met ${Object.keys(S.met).length} of ${Object.keys(SPECIES).length} kinds. Room for ${homeOf(S)-L.length} more.</p>`+feed3.filter(o=>byId(S,o.id)).map(o=>`<p class="say"><b>${esc(byId(S,o.id).name)}:</b> “${esc(o.s)}”</p>`).join('')+L.map(a=>{const i=roomOf(S,a.id),d=i>=0&&S.rooms[i].type===a.dream;return`<button class="row tapr" data-act="who" data-arg="${a.id}">${face(a.sp)}<span class="t">${who1(a)}<small>${esc(jobOf(a))}${d?'':'. Dreams of the '+ROOMS[a.dream].name}</small></span>${d?'<b class="dj">Dream job</b>':''}</button>`}).join('');
+  return`<p class="sub">You have met ${Object.keys(S.met).length} of ${Object.keys(SPECIES).length} kinds. Room for ${homeOf(S)-L.length} more.</p>`+L.map(a=>{const i=roomOf(S,a.id),d=i>=0&&S.rooms[i].type===a.dream;return`<button class="row tapr" data-act="who" data-arg="${a.id}">${face(a.sp)}<span class="t">${who1(a)}<small>${esc(jobOf(a))}${d?'':'. Dreams of the '+ROOMS[a.dream].name}</small></span>${d?'<b class="dj">Dream job</b>':''}</button>`}).join('');
 }
 function animalView(a){
   const i=roomOf(S,a.id);
@@ -118,8 +136,13 @@ function animalView(a){
   <div class="skills">${Object.keys(SKILLS).map(k=>`<span>${SKILLS[k]} ${stars(a.sk[k])}</span>`).join('')}</div>
   <div class="btns">${btn(i<0?'Give a job':'New job','place',true,'',a.id)}${i<0?'':btn('Rest','rest',true,'alt',a.id)}${btn('New home','askhome',S.animals.length>1,'alt',a.id)}</div>`;
 }
+function liftRows(){
+  const L=S.lift,c=LIFT.cost[L.lv],n=LIFT.cost.length;
+  return`<h3>The lift</h3><div class="row"><div class="t">Faster motor<small>${c==null?'As fast as a lift can go':'Level '+(L.lv+1)+' of '+(n+1)+'. Reaches higher floors in less time'}</small></div>${c==null?'<span class="good">Top speed</span>':btn(big(c)+COIN,'liftup',S.coins>=c)}</div>
+  <div class="row"><div class="t">Lift operator<small>${L.own?(L.op?'Drives anyone you leave waiting, for half the tip':'Having a day off'):'Drives when you don’t want to, for half the tip'}</small></div>${L.own?btn(L.op?'Day off':'Back to work','operator',true,'alt'):btn(big(LIFT.op)+COIN,'operator',S.coins>=LIFT.op)}</div>`;
+}
 function shopView(){
-  let h='<h3>For the tower</h3>'+Object.keys(DECOR).map(k=>`<div class="row"><div class="t">${DECOR[k][0]}<small>Visitors pay 10% more</small></div>${S.decor[k]?'<span class="good">Yours</span>':btn(DECOR[k][1]+COIN,'decor',S.coins>=DECOR[k][1],'',k)}</div>`).join('');
+  let h=liftRows()+'<h3>For the tower</h3>'+Object.keys(DECOR).map(k=>`<div class="row"><div class="t">${DECOR[k][0]}<small>Visitors pay 10% more</small></div>${S.decor[k]?'<span class="good">Yours</span>':btn(DECOR[k][1]+COIN,'decor',S.coins>=DECOR[k][1],'',k)}</div>`).join('');
   for(const[kind,name,L]of[['hat','Hats for Manda',HATS],['shirt','Outfits for Manda',SHIRTS]])h+=`<h3>${name}</h3><div class="wears">`+L.map(o=>{const key=kind+':'+o.id,own=S.wear.own[key],on=S.wear[kind]===o.id;
     return`<button class="wear ${on?'on':''}" data-act="wear" data-arg="${key}"${own||S.hearts>=WEAR_COST[o.id]?'':' aria-disabled="true"'}><canvas class="wr" data-wear="${key}" aria-hidden="true"></canvas><span>${esc(o.name.charAt(0)+o.name.slice(1).toLowerCase())}</span><small>${on?'Wearing':own?'Wear':WEAR_COST[o.id]+' <i class="ic heart"></i><span class="sr">hearts</span>'}</small></button>`}).join('')+'</div>';
   return h;
@@ -140,6 +163,7 @@ function roomView(i){
   let h=`<div class="head"><div class="t"><h2>${esc(roomName(r))} ${pen('room',i)}</h2><span class="sub">${r.name?R.name+'. ':''}Level ${r.lv}${r.type==='copy'?(j?', copying the '+J.name:', nobody to copy'):''}. ${J?food(J.makes):''}${J?(r.lv>=RARE_LV?food(J.rare):`<span class="sub in">${low(FOODS[J.rare])} at level 3</span>`):''}</span></div>${closeB}</div>`;
   if(S.phase==='cook')return h+`<div class="btns">${btn('Help cook!','help',n<S.bosses||(S.meal[i&7]||0)<dishCycles(S),'',i)}</div>`;
   for(let k=0;k<2;k++){const a=team[k];h+=a?`<div class="row">${face(a.sp)}<div class="t">${who1(a)}<small>${suits(a,r.type)}${tired(a)?' <b class="bad">Sleepy</b>':''}</small></div>${btn('Change','pick',true,'alt',i+':'+a.id)}</div>`:`<div class="row"><div class="t">Free spot<small>Needs ${SKILLS[R.skill].toLowerCase()}</small></div>${btn('Add someone','pick',true,'',i+':0')}</div>`}
+  if(J&&J.makes!=='pie'){const w=GUEST_ORDER.filter(k=>LIKES[k].some(f=>gives(S,i,f)));if(w.length)h+=`<p class="sub">${list(w.map(k=>GUESTS[k].name+'s'))} come here to buy.</p>`}
   h+=bonuses(S,i).map(o=>`<p class="${o.k<1?'bad':'good'}">${o.t}</p>`).join('');if(!inSpot(S,i))h+=`<p class="sub">Works best ${R.spot}.</p>`;
   if(n<S.bosses)h+=`<p class="sub">The ${bossAt(n).name} looks after this floor, so nobody gets sleepy.</p>`;
   if(r.work)h+=workBar(i);else if(r.lv<MAX_LV)h+=`<p class="sub">The next upgrade takes ${roughly(upTime(S,i))}.</p>`;
@@ -209,6 +233,7 @@ function act(a,arg){
     case'change':ui.pick={change:i};break;case'remodel':if(did(remodel(S,+x,y)))ui.pick=null;break;
     case'pick':ui.pick={i:+x,out:+y};break;case'unpick':ui.pick=null;break;
     case'choose':{const p=ui.pick;if(did(p.out?exchange(S,i,p.out):assign(S,i,p.i)))ui.pick=null;break}
+    case'liftup':did(liftUp(S));break;case'operator':did(hireOperator(S));break;
     case'decor':did(buyDecor(S,arg));break;case'wear':did(wear(S,x,y));break;
   }
   render(true);
@@ -216,7 +241,7 @@ function act(a,arg){
 const helped={};function help(i){const now=performance.now();if(now-(helped[i]||0)<180)return;helped[i]=now;addDish(S,i,.5);float(i,'STIR','coins');sfx('swap',.25)}
 function why(b){ // a greyed-out button still says why
   const a=b.dataset.act,arg=b.dataset.arg,g=S.gate.find(o=>o.id===+arg);
-  if((a==='build'||a==='remodel')&&site(S))return'The builders are busy. One new room at a time.';if(a==='stir')return TIRED;if(a==='hurry')return'You have done your share. A golden guest can still help.';if(a==='remodel')return'You need '+big(remodelCost(S,parseInt(arg)))+' coins.';if(a==='build')return'You need '+big(buildCost(S,region(parseInt(arg))))+' coins.';if(a==='up')return'You need '+big(upCost(S,+arg))+' coins.';if(a==='decor')return'You need '+DECOR[arg][1]+' coins.';if(a==='wear')return'You need '+WEAR_COST[arg.split(':')[1]]+' hearts.';
+  if((a==='build'||a==='remodel')&&site(S))return'The builders are busy. One new room at a time.';if(a==='stir')return TIRED;if(a==='hurry')return'You have done your share. A golden guest can still help.';if(a==='remodel')return'You need '+big(remodelCost(S,parseInt(arg)))+' coins.';if(a==='build')return'You need '+big(buildCost(S,region(parseInt(arg))))+' coins.';if(a==='up')return'You need '+big(upCost(S,+arg))+' coins.';if(a==='liftup')return'You need '+big(LIFT.cost[S.lift.lv])+' coins.';if(a==='operator')return'You need '+big(LIFT.op)+' coins.';if(a==='decor')return'You need '+DECOR[arg][1]+' coins.';if(a==='wear')return'You need '+WEAR_COST[arg.split(':')[1]]+' hearts.';
   if(a==='feed')return g&&g.want?'Cook '+low(RECIPES[g.want].name)+' in the kitchen first.':'Not enough pies yet.';
   if(a==='cook'){if(S.cooking)return'One dish at a time.';const m=missing(S,arg)[0];return m?'You need more '+low(FOODS[m]||RECIPES[m].name)+'.':''}
   if(a==='petboss')return petBoss(S,+arg);if(a==='help')return'This room has done its part!';if(a==='move')return'Finish the upgrade first.';if(a==='pet')return'Nobody works here yet.';if(a==='askhome')return'You need at least one helper.';return'';
@@ -238,6 +263,7 @@ function tapAt(x,y){
   const inside=q=>x>=q.x-1&&x<=q.x+q.w+1&&y>=q.y-2&&y<=q.y+q.h+2;
   if(ui.moving==null&&!S.placing){let best=null,bd=121;for(const d of S.drops){const[a,q]=dropAt(d),k=(a+2-x)**2+(q+2-y)**2;if(k<bd){bd=k;best=d}}if(best){grab(S,best.id);render(true);return}}
   if(ui.moving==null&&!S.placing){const v=S.visitors.find(v=>{if(!v.gold)return 0;const[a,q]=visitorAt(v);return Math.abs(a+6-x)<16&&y>q-38&&y<q+6});if(v){goldTap(S,v.id);render(true);return}}
+  if(S.ride&&S.ride.s==='wait'&&ui.moving==null&&!S.placing&&Math.abs(x-LAY.shaft-7)<16&&y>LAY.ground-34&&y<LAY.ground+6){goRide();return}
   const i=LAY.rooms.findIndex(inside);if(i>=0){tapRoom(i);return}
   if(ui.moving!=null||S.placing)return;
   const n=LAY.boss.findIndex(inside);if(n>=0){clear();ui.sel=-10-n;render(true);return}
@@ -254,8 +280,59 @@ cv.addEventListener('pointercancel',()=>{drag=null});
 $('stage').addEventListener('wheel',e=>{e.preventDefault();view.to=null;glide=0;view.cam-=Math.max(-60,Math.min(60,e.deltaY*(e.deltaMode?20:1)))*.5},{passive:false});
 const climb=d=>{const n=regionInView(S);if(d>0)lookAt(n<S.bosses?n+1:'top');else lookAt(n>0?n-1:'ground')};
 $('up').addEventListener('click',()=>{wake();glide=0;climb(1)});$('down').addEventListener('click',()=>{wake();glide=0;climb(-1)});
-addEventListener('keydown',e=>{if(ui.open){if(e.key==='Escape')closeModal();return}if(e.metaKey||e.ctrlKey||e.altKey)return;
+addEventListener('keydown',e=>{if(ui.open){if(e.key==='Escape')closeModal();return}if(bookOpen){if(e.key==='Escape')openBook(false);return}if(feedOpen){if(e.key==='Escape')openFeed(false);return}
+  if(S.ride&&S.ride.s==='ride'&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();steer(e.key==='ArrowUp'?1:-1);return}if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(/^[1-8]$/.test(e.key)){wake();tapRoom(regionInView(S)*8+ +e.key-1)}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){if($('panel').contains(document.activeElement))return;e.preventDefault();climb(e.key==='ArrowUp'?1:-1)}else if(e.key==='Escape'){if(S.placing)rest(S,S.placing);clear();render(true)}});
+
+// ---------- driving the lift ----------
+const steer=d=>{if(S.ride)S.ride.dir=d};
+function goRide(){wake();if(board(S)===true){clear();view.to=null;glide=0;render(true);drawRide()}}
+let rideKey='';
+function rideText(r){
+  const G=GUESTS[r.kind].name,q=S.rooms[r.to],n=roomName(q).replace(/^the /i,''),m=byId(S,r.mum);
+  return{guest:`${G} would like to visit the <b>${esc(n)}</b>`,critic:`A food critic wants to see who works in the <b>${esc(n)}</b>`,builder:`A builder can speed up the <b>${esc(n)}</b>`,delivery:`A delivery for the <b>${esc(n)}</b>: ${low(FOODS[r.f]||'')}`,spender:`A big spender is off to the <b>${esc(n)}</b>`,baby:`A lost little ${G.toLowerCase()} is looking for <b>${esc(m?m.name:'someone')}</b> in the ${esc(n)}`,hire:r.a?`${esc(r.a.name)} the ${SPECIES[r.a.sp][0]} dreams of the <b>${esc(n)}</b>`:''}[r.who];
+}
+function drawRide(){
+  const r=S.ride,on=!!r&&r.s==='ride',show=!!r&&!S.placing&&ui.moving==null&&S.phase!=='feast',key=show?r.id+r.s:'';$('drive').hidden=!on;$('climb').hidden=on;if(key===rideKey)return;rideKey=key;$('ride').hidden=!show;$('ride').classList.toggle('go',on);if(!show)return;
+  $('ride').innerHTML=(r.a?face(r.a.sp):face('',r.kind))+`<span>${rideText(r)}${S.bosses?'<small>'+placeName(region(r.to))+'</small>':''}</span>`+(r.s==='wait'?'<button id="rideGo">Drive</button><button id="rideNo" aria-label="Not now">✕</button>':'');
+  $('ride').querySelectorAll('canvas').forEach(e=>iconCanvas(e,e.dataset.who,e.dataset.kind));
+}
+$('ride').addEventListener('click',e=>{if(e.target.closest('#rideGo'))goRide();else if(e.target.closest('#rideNo')){wake();noRide(S);drawRide()}});
+for(const[id,d]of[['goUp',1],['goDown',-1]]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();wake();try{b.setPointerCapture(e.pointerId)}catch(_){}steer(d)});for(const n of['pointerup','pointercancel','lostpointercapture','blur'])b.addEventListener(n,()=>steer(0));b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();steer(d)}});b.addEventListener('keyup',()=>steer(0))}
+addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown')steer(0)});addEventListener('blur',()=>steer(0));
+
+// ---------- the scrapbook ----------
+let bookOpen=false;
+function drawBook(){
+  const due=pagesDue(S),done=Object.keys(S.book).length,order=PAGES.slice().sort((a,b)=>due.includes(b)-due.includes(a)||!!S.book[a.id]-!!S.book[b.id]);
+  $('pages').innerHTML=`<p class="sub">${done} of ${PAGES.length} pages finished. Every finished page makes guests pay 2% more, for good.</p>`+order.map(p=>{
+    const n=pageCount(S,p),g=pageGift(p),got=S.book[p.id],hid=p.kind==='animal'&&p.n>S.bosses;
+    return`<section class="page ${got?'got':''}"><div class="ph"><h3>${p.name}</h3><span>${n}/${p.list.length}</span></div>${hid?'<p class="sub">Climb higher to open this page.</p>':`<div class="grid">${p.list.map(x=>{
+      const has=inBook(S,p,x),R=RECIPES[x],dish=p.kind==='animal'&&BOOK.find(k=>RECIPES[k].loves.includes(x)),nm=p.kind==='animal'?SPECIES[x][0]:p.kind==='dish'?R.name:bossAt(BOSSES.findIndex(b=>b.id===x)).name;
+      const pic=p.kind==='animal'?face(x):p.kind==='dish'?`<canvas class="face" data-food="${Object.keys(R.need).filter(f=>f!=='pie').pop()||'pie'}" aria-hidden="true"></canvas>`:`<canvas class="face" data-boss="${x}" aria-hidden="true"></canvas>`;
+      return`<div class="it ${has?'':'no'}">${pic}<span>${has?nm:'???'}</span>${!has&&dish?`<small>${S.made[dish]?'Loves '+low(RECIPES[dish].name):'Loves a dish you have not cooked'}</small>`:''}</div>`}).join('')}</div>`}
+    ${got?'<p class="good">Finished!</p>':due.includes(p)?`<button class="btn" data-page="${p.id}">Collect ${big(g.coins)}${COIN} and ${g.hearts} <i class="ic heart"></i><span class="sr">hearts</span></button>`:hid?'':`<p class="sub">Reward: ${big(g.coins)}${COIN} and ${g.hearts} <i class="ic heart"></i><span class="sr">hearts</span></p>`}</section>`}).join('');
+  $('pages').querySelectorAll('canvas').forEach(e=>iconCanvas(e,e.dataset.who,e.dataset.kind));
+}
+function openBook(on){bookOpen=on;$('book').hidden=!on;if(on){drawBook();$('pages').scrollTop=0;$('bookX').focus()}else $('bookBtn').focus();badge()}
+$('bookBtn').addEventListener('click',()=>{wake();openBook(true)});$('bookX').addEventListener('click',()=>openBook(false));
+$('book').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b){if(claimPage(S,b.dataset.page)===true){save();drawBook();$('bookX').focus({preventScroll:true});badge()}}else if(e.target===$('book'))openBook(false)});
+
+// ---------- PawBook ----------
+let feedOpen=false,feedKey='',gossip=25;
+const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'just now':m<60?m+'m':m<1440?Math.floor(m/60)+'h':Math.floor(m/1440)+'d'};
+const poster=b=>{const live=b.a&&byId(S,b.a);return live?{...b,n:live.name}:b}; // a renamed animal's old posts use the new name
+const pfp=b=>b.boss?`<canvas class="face" data-boss="${b.boss}" aria-hidden="true"></canvas>`:face(b.sp,b.kind);
+const handle=b=>'@'+(b.n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'mystery')+(b.sp&&b.n!==SPECIES[b.sp][0]?'_the_'+SPECIES[b.sp][0].toLowerCase().replace(/[^a-z]+/g,'_').replace(/_$/,''):b.boss?'_official':'');
+function drawFeed(){
+  const L=S.feed||[];const key=JSON.stringify(L.map(p=>[p.id,p.likes,p.liked,p.gift,ago(p.at),poster(p.by).n]));if(key===feedKey)return;feedKey=key;
+  $('posts').innerHTML=L.map(p=>{const b=poster(p.by);return`<article class="post">${pfp(b)}<div class="t"><div class="by"><b>${esc(b.n)}</b> <span>${esc(handle(b))} · ${ago(p.at)}</span></div><p>${esc(p.text)}</p>${p.re.map(q=>{const w=poster(q);return`<div class="re">${face(w.sp)}<div><b>${esc(w.n)}</b> ${esc(q.t)}</div></div>`}).join('')}${p.gift?`<button class="btn gift" data-gift="${p.id}">Take ${big(p.gift)}${COIN}</button>`:p.gift===0?'<p class="good">Thank you!</p>':''}<button class="like ${p.liked?'on':''}" data-like="${p.id}" aria-pressed="${!!p.liked}"><i class="ic heart"></i> ${p.likes}<span class="sr"> likes</span></button></div></article>`}).join('')||'<p class="sub">Nobody has posted yet. Feed someone at the gate first!</p>';
+  $('posts').querySelectorAll('canvas').forEach(e=>iconCanvas(e,e.dataset.who,e.dataset.kind));
+}
+function openFeed(on){feedOpen=on;$('feed').hidden=!on;S.unread=0;feedKey='';if(on){drawFeed();$('posts').scrollTop=0;$('feedX').focus()}else $('pawBtn').focus();badge()}
+function badge(){const n=S.unread||0;$('pawN').textContent=n>9?'9+':n;$('pawN').hidden=!n;$('pawBtn').hidden=!S.animals.length;const d=pagesDue(S).length;$('bookN').textContent=d;$('bookN').hidden=!d;$('bookBtn').hidden=!S.animals.length;$('bookBtn').setAttribute('aria-label','Scrapbook'+(d?', '+d+' finished pages to collect':''));$('pawBtn').setAttribute('aria-label','PawBook'+(n?', '+n+' new posts':''))}
+$('pawBtn').addEventListener('click',()=>{wake();openFeed(true)});$('feedX').addEventListener('click',()=>openFeed(false));
+$('feed').addEventListener('click',e=>{const q=e.target.closest('[data-gift]');if(q){wake();const c=takeGift(S,+q.dataset.gift);if(c){sfx('coin');toast('+'+big(c)+' coins');drawFeed();$('feedX').focus({preventScroll:true})}return}const b=e.target.closest('[data-like]');if(b){wake();if(likePost(S,+b.dataset.like)===true){sfx('swap',.25);drawFeed();const n=$('posts').querySelector(`[data-like="${b.dataset.like}"]`);if(n)n.focus({preventScroll:true})}}else if(e.target===$('feed'))openFeed(false)});
 
 // ---------- windows ----------
 let back=null;
@@ -266,17 +343,36 @@ function askName(kind,id){
   modal('New name','<label class="nm"><span class="sr">New name</span><input id="nameIn" maxlength="'+NAME_MAX+'" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label><p class="sub">Leave it empty to go back to '+esc(usual)+'.</p>',[['Save','name:'+kind+':'+id],['Cancel','close','alt']]);
   const f=$('nameIn');f.value=now;f.focus();f.select();
 }
-function saveName(kind,id){const v=$('nameIn').value;if(kind==='animal')renameAnimal(S,id,v);else renameRoom(S,id,v);closeModal();sfx('swap',.3);save();render(true)}
+function saveName(kind,id){const v=$('nameIn').value;if(kind==='animal'){const a=byId(S,id),was=a.name;renameAnimal(S,id,v);if(a.name!==was)newsPost(S,{type:'named',a})}else renameRoom(S,id,v);closeModal();sfx('swap',.3);save();render(true)}
 function closeModal(){ui.open=false;$('modal').hidden=true;if(back&&back.focus)back.focus()}
 $('modal').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;wake();const m=b.dataset.m;
-  if(m==='close')closeModal();if(m==='sound'){setQuiet(!quiet);menu()}if(m==='ask')modal('Start over?','<p>This empties the building and begins again from the first day.</p>',[['Keep my sanctuary','close'],['Start over','reset','alt']]);
+  if(m==='close')closeModal();if(m==='sound'){setQuiet(!quiet);menu()}if(m==='song'){clearTimeout(music.wait);music.next().catch(()=>{});menu()}if(m==='ask')modal('Start over?','<p>This empties the building and begins again from the first day.</p>',[['Keep my sanctuary','close'],['Start over','reset','alt']]);
+  if(m==='code')codeWindow();if(m==='copy')copyCode();if(m==='paste')pasteWindow();if(m==='read')readCode();if(m==='menu')menu();
+  if(m==='swapin'&&incoming){const d=incoming;incoming=null;try{localStorage.setItem(OLD,JSON.stringify({S,at:Date.now()}))}catch(e){modal('Nothing was changed','<p>This browser has no room to keep your old tower safe, so the code was not loaded.</p>',[['Close','close']]);return}useSave(d)}
+  if(m==='undo'){const d=oldSave();if(d){try{localStorage.removeItem(OLD)}catch(e){}useSave(d)}}
   if(m.startsWith('name:')){const[,k,id]=m.split(':');saveName(k,+id)}
   if(m.startsWith('home')){rehome(S,+m.slice(4));ui.who=null;closeModal();render(true)}
-  if(m==='reset'){S=newGame();feed3=[];for(const k in minds)delete minds[k];clear();ui.tab='gate';view.cam=0;view.to=null;floats.length=0;save();closeModal();render(true)}});
+  if(m==='reset'){S=newGame();fresh();closeModal();render(true)}});
 $('modal').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nameIn'){e.preventDefault();$('card').querySelector('[data-m^="name:"]').click()}});
-$('bubble').addEventListener('click',()=>{const id=+$('bubble').dataset.id;if(!byId(S,id))return;wake();clear();ui.tab='animals';ui.who=id;render(true)});
-function menu(){modal('Rescue Tycoon','<p>Every room makes an ingredient. Cook new recipes to attract new animals, and give each one a job that suits it.</p><p>Tap coins to grab them for a bonus. Tap a sleepy worker to wake it up, and tap a golden guest for a big helping hand. Drag the picture to climb the tower.</p><p class="sub">The sanctuary keeps earning slowly while you are away, however long that is. It is saved in this browser only.</p>',[['Play','close'],[quiet?'Sound on':'Sound off','sound','alt'],['Start over','ask','alt']])}
+$('bubble').addEventListener('click',()=>{const id=+$('bubble').dataset.id;if(!byId(S,id)){if(waiting(id)){wake();clear();ui.tab='gate';render(true)}return}wake();clear();ui.tab='animals';ui.who=id;render(true)});
+function menu(){modal('Rescue Tycoon','<p>Every room makes an ingredient. Cook new recipes to attract new animals, and give each one a job that suits it.</p><p>Tap coins to grab them for a bonus. Tap a sleepy worker to wake it up, and tap a golden guest for a big helping hand. Drag the picture to climb the tower.</p><p class="sub">The sanctuary keeps earning slowly while you are away, however long that is. It is saved in this browser only, so copy a save code now and then to keep it safe or to move it.</p>'+(!quiet&&music.now?`<p class="sub">Now playing: ${music.now[1]}. ${music.list().length} of ${SONGS.length} songs unlocked. New regions add more.</p>`:''),[['Play','close'],['Save code','code','alt'],[quiet?'Sound on':'Sound off','sound','alt'],...(quiet||!music.now?[]:[['Next song','song','alt']]),['Start over','ask','alt']])}
 $('menuBtn').addEventListener('click',()=>{wake();menu()});
+// ---------- save codes ----------
+const OLD=KEY+'-before-load';let incoming=null,code='';
+const oldSave=()=>{try{const d=JSON.parse(localStorage.getItem(OLD));if(d&&d.S){d.S=upgradeSave(d.S);return d.S?d:null}}catch(e){}return null};
+const about=(T,at)=>`<ul class="about"><li>${placeName(T.bosses)}</li><li>${T.animals.length} animal${T.animals.length===1?'':'s'} and ${T.rooms.filter(r=>r.type).length} room${T.rooms.filter(r=>r.type).length===1?'':'s'}</li><li>${Math.floor(T.coins).toLocaleString('en-US')} coins</li>${at?`<li>Saved ${esc(new Date(at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</li>`:''}</ul>`;
+function fresh(){for(const k in minds)delete minds[k];event.length=0;clear();ui.tab='gate';view.cam=S.phase==='play'?camFor(S,S.bosses):camMax(S);view.to=null;floats.length=0;feedKey='';save()}
+async function codeWindow(){
+  code='';const at=Date.now();try{code=await packSave(S,at)}catch(e){}if(!ui.open)return;
+  modal('Save code',`<p>This text is your whole tower as it is right now. Copy it and keep it somewhere safe, or paste it into the game on another device.</p><label class="nm"><span class="sr">Your save code</span><textarea id="codeOut" readonly rows="4"></textarea></label><p class="sub" id="codeSay" role="status">It is a snapshot. Copy a new one after you have played more.</p>`,[['Copy save code','copy'],['Load a save code','paste','alt'],...(oldSave()?[['Undo last load','undo','alt']]:[]),['Close','close','alt']]);
+  $('codeOut').value=code;$('codeOut').addEventListener('focus',e=>e.target.select());
+}
+function copyCode(){const f=$('codeOut'),say=t=>{if($('codeSay'))$('codeSay').textContent=t},hand=()=>{f.focus();f.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}say(ok?'Copied! Now paste it somewhere safe.':'The code is selected. Copy it with your device\'s own Copy.')};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(()=>say('Copied! Now paste it somewhere safe.'),hand);else hand()}
+function pasteWindow(){modal('Load a save code','<label class="nm">Paste your save code here<textarea id="codeIn" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label><p class="sub" id="codeSay" role="status">You will see what is in it before anything changes.</p>',[['Check the code','read'],['Back','code','alt']]);$('codeIn').focus()}
+async function readCode(){const f=$('codeIn'),d=await openSave(f.value,Date.now());if(!$('codeIn'))return;if(typeof d==='string'){$('codeSay').textContent=d;$('codeSay').className='bad';return}
+  incoming=d;modal('Load this tower?','<p>In the code:</p>'+about(d.S,d.at)+'<p>It replaces the tower you have now:</p>'+about(S)+'<p class="sub">You can undo this from the Save code window.</p>',[['Load it','swapin'],['Keep my tower','close','alt']])}
+function useSave(d){S=d.S;const q=Math.max(0,(Date.now()-d.at)/1000);catchUp(S,q);const a=awayPay(S,q);fresh();place(S,0);closeModal();render(true);toast('Your tower is loaded.');welcome(a)}
 function movedIn(n){lookAt('top');const B=bossAt(n);modal('The '+B.name+' moved in!',`<p>It has taken a big floor of its own above ${placeName(n)}.</p><p class="good">${B.perk}</p><p>There is room to build above it now. Welcome to ${placeName(n+1)}!</p>${newRoom(n+1)?`<p class="good">New room: ${ROOMS[newRoom(n+1)].name}. ${ROOMS[newRoom(n+1)].job}</p>`:''}`,[['Keep building','close']])}
 
 // ---------- run ----------
@@ -285,16 +381,17 @@ let then=0,saveT=0,uiT=0;
 function step(dt){if(!ui.open)for(let left=dt;left>0;left-=.05)tick(S,Math.min(.05,left));while(event.length)react(event.shift())}
 function frameLoop(now){
   const dt=Math.min(.1,(now-then)/1000||0);then=now;step(dt);if(ui.landing>0&&!ui.open)ui.landing=Math.max(0,ui.landing-dt/1.1);if(!drag&&glide){view.cam+=glide*dt;glide*=Math.exp(-dt*4);if(Math.abs(glide)<4)glide=0}
-  drawAll(S,ui,dt);chatter(dt);if(toastT>0&&(toastT-=dt)<=0)$('toast').classList.remove('on');
-  uiT+=dt;if(uiT>.12){uiT=0;render()}saveT+=dt;if(saveT>4){saveT=0;save()}
+  if(S.ride&&S.ride.s==='ride'){view.to=null;glide=0;view.cam+=(S.ride.y+H*.55-LAY.g0-view.cam)*Math.min(1,dt*9)}
+  drawAll(S,ui,dt);drawRide();chatter(dt);if(toastT>0&&(toastT-=dt)<=0)$('toast').classList.remove('on');
+  uiT+=dt;if(uiT>.12){uiT=0;render();if(feedOpen){S.unread=0;drawFeed()}badge()}if(!ui.open&&(gossip-=dt)<=0){gossip=40+Math.random()*40;smallTalk(S)}saveT+=dt;if(saveT>4){saveT=0;save()}
   requestAnimationFrame(frameLoop);
 }
 function welcome(a){if(!a||(!a.coins&&!a.food))return;const h=a.s/3600,m=Math.round(a.s/60),d=Math.floor(h/24),n=(k,w)=>k+' '+w+(k===1?'':'s');
   modal('Welcome back!',`<p>While you were away for ${d?n(d,'day'):h>=1?n(Math.round(h),'hour'):n(m,'minute')}, the sanctuary earned ${a.coins.toLocaleString('en-US')} coins and gathered ${n(a.food,'ingredient')}.</p>`,[['Thank you, everyone','close']])}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){save();awaySince=Date.now();music.pause()}else{if(awaySince)welcome(awayPay(S,(Date.now()-awaySince)/1000));awaySince=0;if(awake&&!quiet)music.play().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();awaySince=Date.now();music.pause()}else{if(awaySince){const q=(Date.now()-awaySince)/1000;catchUp(S,q);welcome(awayPay(S,q))};awaySince=0;if(awake&&!quiet)music.play().catch(()=>{})}});
 addEventListener('pagehide',save);
 function start(){
-  const d=load();S=d?d.S:newGame();if(d)away=awayPay(S,(Date.now()-d.at)/1000);
+  const d=load();S=d?d.S:newGame();if(d){const q=(Date.now()-d.at)/1000;catchUp(S,q);away=awayPay(S,q)}
   resize();view.cam=S.phase==='play'?camFor(S,S.bosses):camMax(S);place(S,0);new ResizeObserver(resize).observe($('stage'));render(true);welcome(away);requestAnimationFrame(t=>{then=t;frameLoop(t)});
 }
 try{document.fonts.load('8px "Press Start 2P"').catch(()=>{})}catch(e){}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rescue Tycoon</title>
-<meta name="claude:search" content="A cozy pixel-art tycoon game for phone and computer. The player runs an animal sanctuary in an endless cutaway tower, collects 72 kinds of animals, gives them their dream jobs, unlocks 18 kinds of rooms, gathers 34 ingredients for 38 recipes, and feeds 11 giant bosses who each move in and open the next region above.">
+<meta name="claude:search" content="A cozy pixel-art tycoon game for phone and computer. The player runs an animal sanctuary in an endless cutaway tower, collects 128 kinds of animals, gives them their dream jobs, unlocks 18 kinds of rooms, gathers 34 ingredients for 38 recipes, and feeds 11 giant bosses who each move in and open the next region above.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,10 +20,12 @@
     <button id="menuBtn" aria-label="Menu">Menu</button>
   </header>
   <main>
-    <div id="stage"><canvas id="g" tabindex="0" aria-label="The sanctuary. Press 1 to 8 to pick a room, the up and down arrows to climb, or Escape to go back."></canvas><div id="climb"><button id="up" aria-label="Go up the tower" hidden>▲</button><button id="down" aria-label="Go down the tower" hidden>▼</button></div><button id="bubble" tabindex="-1"></button><div id="toast" role="status" aria-live="polite"></div></div>
+    <div id="stage"><canvas id="g" tabindex="0" aria-label="The sanctuary. Press 1 to 8 to pick a room, the up and down arrows to climb, or Escape to go back."></canvas><div id="climb"><button id="up" aria-label="Go up the tower" hidden>▲</button><button id="down" aria-label="Go down the tower" hidden>▼</button></div><button id="pawBtn" aria-label="PawBook" hidden><i class="paw"></i>PawBook<b id="pawN" hidden></b></button><button id="bookBtn" aria-label="Scrapbook" hidden>Scrapbook<b id="bookN" hidden></b></button><button id="bubble" tabindex="-1"></button><div id="ride" role="status" hidden></div><div id="drive" hidden><button id="goUp" aria-label="Lift up, hold">▲</button><button id="goDown" aria-label="Lift down, hold">▼</button></div><div id="toast" role="status" aria-live="polite"></div></div>
     <section id="panel" aria-label="Controls"></section>
   </main>
 </div>
+<div id="feed" hidden><div class="phone" role="dialog" aria-label="PawBook"><div class="fh"><i class="paw"></i><h2>PawBook</h2><button class="x" id="feedX">Close</button></div><div id="posts" tabindex="-1"></div></div></div>
+<div id="book" hidden><div class="phone" role="dialog" aria-label="Scrapbook"><div class="fh"><i class="bk"></i><h2>Scrapbook</h2><button class="x" id="bookX">Close</button></div><div id="pages" tabindex="-1"></div></div></div>
 <div id="modal" hidden><div class="card" role="dialog" aria-modal="true" id="card"></div></div>
 <script src="art.js"></script>
 <script src="rules.js"></script>

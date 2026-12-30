@@ -43,6 +43,17 @@ const SPECIES={
   elephant:['Elephant','garden',3],snail:['Snail','garden',1],spitllama:['Llama','garden',1],porcupine:['Porcupine','garden',0],redsquirrel:['Red Squirrel','garden',1],archerfish:['Archerfish','garden',0],squid:['Squid','garden',0],penguin:['Penguin','garden',1],otter:['Otter','garden',1],goldfish:['Goldfish','garden',4],dolphin:['Dolphin','garden',3],
   songbird:['Songbird','stage',2],peacock:['Peacock','stage',2],toucan:['Toucan','stage',2],falcon:['Falcon','stage',3],jellyfish:['Jellyfish','stage',2],eel:['Electric Eel','stage',3],bat:['Bat','stage',3],goldeagle:['Golden Eagle','stage',4],orca:['Orca','stage',3],mrfreeze:['Mr. Freeze','stage',2],
   parrot:['Parrot','copy',1],chameleon:['Chameleon','copy',3],octopus:['Octopus','copy',2],glassfrog:['Glass Frog','copy',3],luckycat:['Lucky Cat','copy',4],hermit:['Hermit Crab','copy',2],cat:['Cat','copy',2],
+  // the wild ones from Legend of Manda. Each comes for a dish from the region it lives in
+  badger:['Badger','dig',1],shrew:['Pinecone Shrew','garden',1],flyingsquirrel:['Flying Squirrel','mill',2],redpanda:['Red Panda','tea',3],partridge:['Bamboo Partridge','coop',1],myna:['Crested Myna','stage',2],
+  pangolin:['Pangolin','dig',3],muntjac:['Muntjac','tea',1],bamboorat:['Bamboo Rat','shop',1],civet:['Civet','cellar',2],oilbird:['Oilbird','cellar',2],cavegecko:['Cave Gecko','copy',2],
+  crystalbat:['Crystal Bat','stage',4],glowbeetle:['Glow Beetle','hive',1],cloudfinch:['Cloud Finch','jam',2],bullfrog:['Bullfrog','pond',1],mudskipper:['Mudskipper','pond',1],heron:['Heron','pond',2],
+  catfish:['Whisker Catfish','oven',1],flyingfish:['Flying Fish','stage',1],seaurchin:['Sea Urchin','tide',1],combjelly:['Comb Jelly','tide',3],morayeel:['Moray Eel','dig',2],barreleye:['Barreleye','tide',3],
+  vampiresquid:['Vampire Squid','stage',3],pinemarten:['Pine Marten','den',1],wolverine:['Wolverine','shop',3],capercaillie:['Capercaillie','stage',2],lynx:['Lynx','den',3],lemming:['Lemming','dig',0],
+  snowshoehare:['Snowshoe Hare','garden',1],emperorpenguin:['Emperor Penguin','ice',3],walruspup:['Walrus Pup','ice',2],weddellseal:['Weddell Seal','den',1],krill:['Krill','tide',0],narwhal:['Narwhal','ice',4],
+  arcticfox:['Arctic Fox','ice',2],snowpetrel:['Snow Petrel','coop',1],pika:['Pika','garden',1],ibex:['Ibex','shop',2],alpinechough:['Alpine Chough','stars',1],snowleopard:['Snow Leopard','stars',4],
+  yak:['Yak','cellar',2],condor:['Andean Condor','stars',3],cloudmanta:['Cloud Manta','stars',3],roadrunner:['Roadrunner','grill',2],warthog:['Warthog','dig',1],jackal:['Jackal','grill',1],
+  komodo:['Komodo Dragon','grill',3],gilamonster:['Gila Monster','den',1],honeybadger:['Honey Badger','hive',3],magmatoad:['Magma Toad','grill',2],embersalamander:['Ember Salamander','oven',2],ashpanther:['Ash Panther','copy',3],
+  vulture:['Cinereous Vulture','cellar',1],giraffe:['Giraffe','garden',3],
 };
 const TRAITS={
   lively:['Lively','Gets sleepy half as fast.'],cuddly:['Cuddly','Gives 3 hearts when you wake them.'],lucky:['Lucky','Sometimes makes double.'],
@@ -70,26 +81,26 @@ const RECIPES={
   sundae:{name:'Meadow sundae',tier:4,s:18,need:{cream:3,petal:3,berry:2,nut:2},dish:{granola:1},loves:'orca eel'},
   layer:{name:'Hill Country layer cake',tier:4,s:20,need:{cream:2,butter:2,petal:2,berry:2},dish:{custard:1,cake:1},loves:'goldeagle'},
   // ---- the later rooms bring these
-  bread:{name:'Honey bread',tier:2,s:9,need:{flour:3,honey:2},loves:'porcupine rhino'},
-  muffins:{name:'Berry oat muffins',tier:3,s:13,need:{oats:3,flour:2,berry:2,egg:2},loves:'macpeng bearcub'},
-  teacake:{name:'Tea cakes',tier:2,s:10,need:{tea:3,flour:2,egg:2},loves:'pipaw snail'},
-  ricebowl:{name:'Truffle rice bowl',tier:3,s:13,need:{rice:3,truffle:3,tea:2},loves:'luckycat orangutan'},
-  salad:{name:'Marsh salad',tier:2,s:9,need:{cress:3,carrot:2,seed:2},loves:'glassfrog slug'},
-  lotus:{name:'Lotus pancakes',tier:3,s:13,need:{lotus:2,flour:3,syrup:2},loves:'dragonfly mamaduck'},
-  toastie:{name:'Cheese toastie',tier:3,s:12,need:{cheese:3,butter:1},dish:{bread:1},loves:'dungbeetle hermit'},
-  pizza:{name:'Midnight pizza',tier:4,s:17,need:{cheese:4,flour:3,pickle:2,truffle:2},loves:'cobra chameleon'},
-  scones:{name:'Jam scones',tier:3,s:12,need:{jam:3,flour:2,cream:1},loves:'caterpillar'},
+  bread:{name:'Honey bread',tier:2,s:9,need:{flour:3,honey:2},loves:'porcupine rhino badger shrew'},
+  muffins:{name:'Berry oat muffins',tier:3,s:13,need:{oats:3,flour:2,berry:2,egg:2},loves:'macpeng bearcub flyingsquirrel'},
+  teacake:{name:'Tea cakes',tier:2,s:10,need:{tea:3,flour:2,egg:2},loves:'pipaw snail redpanda partridge myna'},
+  ricebowl:{name:'Truffle rice bowl',tier:3,s:13,need:{rice:3,truffle:3,tea:2},loves:'luckycat orangutan pangolin muntjac bamboorat'},
+  salad:{name:'Marsh salad',tier:2,s:9,need:{cress:3,carrot:2,seed:2},loves:'glassfrog slug bullfrog mudskipper'},
+  lotus:{name:'Lotus pancakes',tier:3,s:13,need:{lotus:2,flour:3,syrup:2},loves:'dragonfly mamaduck heron catfish'},
+  toastie:{name:'Cheese toastie',tier:3,s:12,need:{cheese:3,butter:1},dish:{bread:1},loves:'dungbeetle hermit civet'},
+  pizza:{name:'Midnight pizza',tier:4,s:17,need:{cheese:4,flour:3,pickle:2,truffle:2},loves:'cobra chameleon oilbird cavegecko crystalbat'},
+  scones:{name:'Jam scones',tier:3,s:12,need:{jam:3,flour:2,cream:1},loves:'caterpillar glowbeetle cloudfinch'},
   trifle:{name:'Royal trifle',tier:4,s:19,need:{royal:2,jam:3,cream:2},dish:{teacake:1},loves:'tiger goldfish'},
-  rolls:{name:'Seaweed rolls',tier:3,s:13,need:{seaweed:4,rice:2},loves:'penguin squid pelican'},
-  pearl:{name:'Pearl pudding',tier:4,s:18,need:{pearl:2,rice:2,cream:2},loves:'octopus dolphin'},
-  risotto:{name:'Wild mushroom risotto',tier:3,s:14,need:{mushroom:4,rice:2,cheese:2},loves:'mantis'},
-  stew:{name:'Taiga stew',tier:4,s:19,need:{juniper:2,mushroom:3,carrot:4},dish:{bread:1},loves:'anglerfish'},
-  float:{name:'Iceberg float',tier:3,s:13,need:{ice:4,berry:2,syrup:2},loves:'pufferfish shrimp'},
-  sorbet:{name:'Snowberry sorbet',tier:4,s:18,need:{snowberry:2,ice:3,petal:2},loves:'mrfreeze'},
-  comet:{name:'Comet cookies',tier:3,s:14,need:{star:4,oats:2,butter:1},loves:'jellyfish'},
-  mooncake:{name:'Moon cake',tier:4,s:20,need:{moon:2,star:2,flour:2},dish:{cake:1},loves:'swordfish'},
-  chili:{name:'Badlands chili',tier:3,s:14,need:{pepper:4,pumpkin:1,cheese:2},loves:'scorpion'},
-  sunset:{name:'Smoky sunset platter',tier:4,s:20,need:{spice:2,pepper:3,mushroom:2,cheese:2},dish:{potpie:1},loves:'phoenix'},
+  rolls:{name:'Seaweed rolls',tier:3,s:13,need:{seaweed:4,rice:2},loves:'penguin squid pelican flyingfish seaurchin combjelly'},
+  pearl:{name:'Pearl pudding',tier:4,s:18,need:{pearl:2,rice:2,cream:2},loves:'octopus dolphin morayeel barreleye vampiresquid'},
+  risotto:{name:'Wild mushroom risotto',tier:3,s:14,need:{mushroom:4,rice:2,cheese:2},loves:'mantis pinemarten wolverine capercaillie'},
+  stew:{name:'Taiga stew',tier:4,s:19,need:{juniper:2,mushroom:3,carrot:4},dish:{bread:1},loves:'anglerfish lynx lemming snowshoehare'},
+  float:{name:'Iceberg float',tier:3,s:13,need:{ice:4,berry:2,syrup:2},loves:'pufferfish shrimp emperorpenguin walruspup weddellseal krill'},
+  sorbet:{name:'Snowberry sorbet',tier:4,s:18,need:{snowberry:2,ice:3,petal:2},loves:'mrfreeze narwhal arcticfox snowpetrel'},
+  comet:{name:'Comet cookies',tier:3,s:14,need:{star:4,oats:2,butter:1},loves:'jellyfish pika ibex alpinechough'},
+  mooncake:{name:'Moon cake',tier:4,s:20,need:{moon:2,star:2,flour:2},dish:{cake:1},loves:'swordfish snowleopard yak condor cloudmanta'},
+  chili:{name:'Badlands chili',tier:3,s:14,need:{pepper:4,pumpkin:1,cheese:2},loves:'scorpion roadrunner warthog jackal komodo gilamonster'},
+  sunset:{name:'Smoky sunset platter',tier:4,s:20,need:{spice:2,pepper:3,mushroom:2,cheese:2},dish:{potpie:1},loves:'phoenix honeybadger magmatoad embersalamander ashpanther vulture giraffe'},
 };
 const BOOK=Object.keys(RECIPES);
 for(const k of BOOK)RECIPES[k].loves=RECIPES[k].loves.split(' ');
@@ -98,6 +109,10 @@ const GUESTS={
   llama:{name:'Wild Llama',eat:5,pay:1.5},skunk:{name:'Skunk',eat:5,pay:1.5},mole:{name:'Mole',eat:6,pay:1.6},boar:{name:'Boar',eat:8,pay:2},bear:{name:'Bear',eat:10,pay:2.6},
 };
 const GUEST_ORDER=Object.keys(GUESTS);
+// what each guest comes up for. They ride to a room that makes it and take one off the shelf
+const LIKES={bunny:'carrot cress petal berry',squirrel:'seed nut tea',turtle:'carrot cress seaweed lotus',bird:'seed berry star',llama:'carrot flour oats tea',skunk:'egg cheese pepper',mole:'truffle mushroom ice',boar:'truffle pumpkin mushroom pepper',bear:'honey jam syrup ice'};
+for(const k in LIKES)LIKES[k]=LIKES[k].split(' ');
+const KEEP=8; // guests never take the last few: those are for the kitchen
 // ---------- things to buy ----------
 const DECOR={flowers:['Flower boxes',150],lights:['String lights',300],flag:['Bunting',450],fountain:['Fountain',800],statue:['Eagle statue',1500]};
 const WEAR_COST={cap:20,straw:30,beanie:40,ranger:55,frog:70,redbeaver:85,crown:150,stripes:20,hearts:30,purple:40,flannel:55,overalls:70,royal:150};
@@ -140,11 +155,13 @@ const lots=()=>Array.from({length:8},()=>({}));
 function newGame(){
   const S={v:3,coins:55,hearts:0,love:0,time:0,food:{pie:6},dishes:{},made:{},met:{},rooms:lots(),bosses:0,loveAt:0,bossPet:{},
     animals:[],regulars:[],gate:[],cooking:null,coming:[],guestIn:20,visitIn:6,nextIn:1,drops:[],visitors:[],id:1,fed:0,cooked:0,
-    dreamt:{},spots:{},decor:{},wear:{hat:'',shirt:'',own:{}},placing:null,phase:'play',meal:null,rate:0};
+    dreamt:{},spots:{},decor:{},wear:{hat:'',shirt:'',own:{}},placing:null,phase:'play',meal:null,rate:0,book:{},lift:{lv:0,op:0,own:0},ride:null,riderIn:45};
   S.rooms[6]={type:'oven',lv:1,w:[],p:0,n:0};return S;
 }
 const event=[];const say=(type,o)=>event.push(Object.assign({type},o)); // things the picture and sound react to
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+const openRooms=S=>S.rooms.map((r,i)=>ready(r)&&r.w.length?i:-1).filter(i=>i>=0);
+const gives=(S,i,f)=>{const j=jobAt(S,i);return!!j&&(ROOMS[j].makes===f||ROOMS[j].rare===f&&S.rooms[i].lv>=RARE_LV)};
 const love=(S,n)=>{S.hearts+=n;S.love+=n}; // hearts can be spent; love only grows, and it is what brings the eagle
 
 // ---------- one animal ----------
@@ -345,10 +362,11 @@ function tick(S,dt){
     S.gate.push({id:S.id++,kind,want:menu.length>1&&Math.random()<.45&&!S.gate.some(g=>g.want)?pick(menu):null,t:0});say('gate',{})}}}
   for(const g of S.gate)g.t+=dt;S.gate=S.gate.filter(g=>!(g.want&&g.t>120)); // a guest with a craving tries again another day
   // visitors walk in, ride the lift, enjoy one room, pay and go home
-  const open=S.rooms.map((r,i)=>ready(r)&&r.w.length?i:-1).filter(i=>i>=0);
+  const open=openRooms(S);
   if(S.regulars.length&&open.length){S.goldIn=(S.goldIn??90)-dt;S.visitIn-=dt;if(S.visitIn<=0){
     S.visitIn=Math.max(3.2,10-S.regulars.length*.5)/((1+.6*S.bosses)*(1+.25*perk(S,'lion')));
-    S.goldIn=S.goldIn??90;const gold=S.goldIn<=0?1:0;if(gold)S.goldIn=150+Math.random()*120;if(S.visitors.length<Math.min(26,7+5*S.bosses)||gold)S.visitors.push({gold,id:S.id++,kind:pick(S.regulars),to:pick(open),s:'in',t:0})}}
+    S.goldIn=S.goldIn??90;const gold=S.goldIn<=0?1:0;if(gold)S.goldIn=150+Math.random()*120;if(S.visitors.length<Math.min(26,7+5*S.bosses)||gold){const kind=pick(S.regulars),w=!gold&&Math.random()<.8&&wish(S,kind,open);S.visitors.push({gold,id:S.id++,kind,to:w?w.i:pick(open),f:w?w.f:null,s:'in',t:0})}}}
+  liftTick(S,dt);
   for(const v of S.visitors){v.t+=dt;
     const up=region(v.to)*5+3-((v.to&7)>>1),ride=Math.min(5,.7+up*.45),walk=left(v.to)?3.2:1.4;
     const len={in:2.2,up:ride,go:walk,stay:jobAt(S,v.to)==='stage'?7:4,back:walk,down:ride,out:2.2}[v.s];
@@ -369,14 +387,71 @@ function goldTap(S,id){
   const k=pick(can);let c=0;if(k==='build')jobs[0].s-=jobs[0].of*.2;if(k==='cook')S.cooking.s-=S.cooking.of*.6;if(k==='tip'){c=Math.round(60+S.rate*90);S.coins+=c}
   love(S,5);say('gold',{k,c});return true;
 }
-const tips=S=>(1+.1*Object.keys(S.decor).length)*(1+.25*perk(S,'gator')); // every decoration makes guests 10% more generous
+const tips=S=>(1+.1*Object.keys(S.decor).length)*(1+.02*Object.keys(S.book).length)*(1+.25*perk(S,'gator')); // every decoration makes guests 10% more generous
 function pay(S,v){
-  const r=S.rooms[v.to];if(!ready(r))return;
-  const h=({stage:3,pond:3,stars:3}[jobAt(S,v.to)]||1)+perk(S,'queenbee');love(S,h);say('love',{i:v.to,h});
-  S.drops.push({id:S.id++,i:v.to,x:Math.random(),v:Math.round((5+2*r.lv)*(1+.5*region(v.to))*GUESTS[v.kind].pay*tips(S)*(r.type==='grill'?2:1)),t:0});
+  const r=S.rooms[v.to];if(!ready(r)||v.paid)return;let k=1;
+  if(v.f){if((S.food[v.f]||0)>KEEP){S.food[v.f]--;k=1.25}else{k=.5;v.sad=1;say('soldout',{i:v.to,f:v.f})}}
+  const h=({stage:3,pond:3,stars:3}[jobAt(S,v.to)]||1)+perk(S,'queenbee');if(!v.sad){love(S,h);say('love',{i:v.to,h})}
+  S.drops.push({id:S.id++,i:v.to,x:Math.random(),v:Math.round((5+2*r.lv)*(1+.5*region(v.to))*GUESTS[v.kind].pay*tips(S)*k*(r.type==='grill'?2:1)),t:0});
 }
+function wish(S,kind,open){const L=LIKES[kind].map(f=>({f,at:open.filter(i=>gives(S,i,f))})).filter(o=>o.at.length);if(!L.length)return null;const o=pick(L);return{f:o.f,i:pick(o.at)}}
+
+// ---------- the lift. About once a minute somebody would like a ride, and the player can drive ----------
+const LIFT={v:[80,130,200,290,400],cost:[500,6000,60000,400000],op:20000,floor:36,region:202,near:12,spot:3};
+const floorH=i=>region(i)*LIFT.region+(3-((i&7)>>1))*LIFT.floor+LIFT.floor-1; // how high a room's floor is above the ground, in game pixels
+const later=()=>50+Math.random()*30;
+function newRide(S){
+  const open=openRooms(S);if(open.length<2||S.animals.length<3||!S.regulars.length||S.phase==='feast')return null;
+  const v=LIFT.v[S.lift.lv],near=open.filter(i=>floorH(i)<=v*11),L=near.length>1?near:open,to=pick(L),kind=pick(S.regulars),R={id:S.id++,kind,who:'guest',to,y:0,v:0,dir:0,s:'wait',t:0,idle:0},can=['guest','guest','guest','critic','critic','baby'];
+  const busy=S.rooms.map((r,i)=>r.work&&r.work.s>30?i:-1).filter(i=>i>=0),low=L.filter(i=>{const j=jobAt(S,i);return j&&ROOMS[j].makes!=='pie'&&(S.food[ROOMS[j].makes]||0)<capOf(S,ROOMS[j].makes)*.6}),rich=L.filter(i=>{const j=jobAt(S,i);return j&&ROOMS[j].makes!=='pie'&&(S.food[ROOMS[j].makes]||0)>=KEEP+10});
+  if(busy.length)can.push('builder','builder');if(low.length)can.push('delivery','delivery');if(rich.length)can.push('spender');
+  const dishes=BOOK.filter(k=>S.made[k]);if(dishes.length&&S.animals.length<homeOf(S)&&!S.gate.some(g=>g.a)&&!S.coming.length)can.push('hire');
+  const who=R.who=pick(can);
+  if(who==='builder')R.to=pick(busy);if(who==='delivery'){R.to=pick(low);R.f=ROOMS[jobAt(S,R.to)].makes}if(who==='spender'){R.to=pick(rich);R.f=ROOMS[jobAt(S,R.to)].makes}
+  if(who==='baby')R.mum=pick(S.rooms[to].w);
+  if(who==='hire'){const a=R.a=born(S,pick(RECIPES[pick(dishes)].loves)),t=S.rooms[to].type,k=ROOMS[t].skill;a.dream=t;a.sk[k]=Math.max(a.sk[k],3)}
+  return R;
+}
+function liftTick(S,dt){
+  const r=S.ride;if(!r){S.riderIn-=dt;if(S.riderIn<=0){S.riderIn=later();S.ride=newRide(S);if(S.ride)say('rider')}return}
+  const v=LIFT.v[S.lift.lv],top=floorH(S.rooms.length-8),goal=floorH(r.to);r.t+=dt;
+  if(!S.rooms[r.to].type){S.ride=null;return}
+  if(r.s==='wait'){if(S.lift.op&&r.t>8)r.s='auto';else if(r.t>40)S.ride=null;return}
+  if(r.s==='auto'){const d=goal-r.y,q=v*.7*dt;if(Math.abs(d)<=q){r.y=goal;deliver(S,'auto')}else r.y+=Math.sign(d)*q;return}
+  const want=r.dir*v,q=v*(r.dir?1.5:7)*dt;r.v+=Math.max(-q,Math.min(q,want-r.v));r.y=Math.max(0,Math.min(top,r.y+r.v*dt));if(r.y===0||r.y===top)r.v=0;
+  if(r.dir){r.idle=0;return}r.idle+=dt;if(Math.abs(r.v)>1)return;
+  const off=Math.abs(goal-r.y);if(off<=LIFT.near)deliver(S,off<=LIFT.spot?'spot':'ok');else if(r.idle>25)S.ride=null; // they give up and take the stairs
+}
+function board(S){const r=S.ride;if(!r||r.s!=='wait')return'';r.s='ride';r.idle=0;return true}
+function noRide(S){if(!S.ride)return'';S.ride=null;return true}
+function deliver(S,how){
+  const r=S.ride,room=S.rooms[r.to];S.ride=null;S.riderIn=later();const k={spot:1.5,ok:1,auto:.5}[how];let c=(20+S.rate*10)*(1+floorH(r.to)/800)*k,h=how==='spot'?3:1,note='';
+  if(r.who==='critic'){const t=crew(S,r.to);if(t.length>1&&t.every(a=>fit(a,room.type)>=1)){c*=3;note='good'}else note='bad'}
+  if(r.who==='builder'){const w=room.work;if(w)w.s-=w.of*(how==='auto'?.08:.15);c=0}
+  if(r.who==='delivery'){S.food[r.f]=Math.max(S.food[r.f]||0,capOf(S,r.f));c=0}
+  if(r.who==='spender'){const n=Math.max(0,(S.food[r.f]||0)-KEEP);S.food[r.f]=(S.food[r.f]||0)-n;c+=n*(4+region(r.to)*4)*tips(S)*k;note=n}
+  if(r.who==='baby'){h+=8+4*S.bosses;c=0}
+  if(r.who==='hire'){S.gate.unshift({id:S.id++,a:r.a,t:0});c=0}else S.visitors.push({id:S.id++,kind:r.kind,to:r.to,paid:1,s:'go',t:0,k:0});
+  c=Math.round(c);S.coins+=c;love(S,h);say('ride',{i:r.to,who:r.who,how,c,h,note,f:r.f,mum:r.mum,rider:r.a,kind:r.kind});
+}
+function liftUp(S){const L=S.lift,c=LIFT.cost[L.lv];if(c==null)return'';if(S.coins<c)return'You need '+c.toLocaleString('en-US')+' coins.';S.coins-=c;L.lv++;say('bought');return true}
+function hireOperator(S){const L=S.lift;if(L.own){L.op=L.op?0:1;return true}if(S.coins<LIFT.op)return'You need '+LIFT.op.toLocaleString('en-US')+' coins.';S.coins-=LIFT.op;L.own=L.op=1;say('bought');return true}
+
+// ---------- the scrapbook ----------
+const foodFrom=f=>f==='pie'?0:ROOMS[TYPES.find(t=>ROOMS[t].makes===f||ROOMS[t].rare===f)].from||0;
+const dishFrom=k=>Math.max(...Object.keys(RECIPES[k].need).map(foodFrom),...Object.keys(RECIPES[k].dish||{}).map(dishFrom));
+const PAGES=[];
+for(const[a,b,t]of[[1,1,'First friends'],[2,2,'Good neighbors'],[3,4,'Hill Country stars']])PAGES.push({id:'a0'+a,kind:'animal',name:t,n:0,list:BOOK.filter(k=>!dishFrom(k)&&RECIPES[k].tier>=a&&RECIPES[k].tier<=b).flatMap(k=>RECIPES[k].loves)});
+for(let n=1;n<BOSSES.length;n++)PAGES.push({id:'a'+n+'x',kind:'animal',name:'Friends from '+BOSSES[n].place,n,list:BOOK.filter(k=>dishFrom(k)===n).flatMap(k=>RECIPES[k].loves)});
+['Simple dishes','Home cooking','Fancy dishes','Grand dishes'].forEach((t,i)=>PAGES.push({id:'d'+(i+1),kind:'dish',name:t,n:[0,3,7,10][i],list:BOOK.filter(k=>RECIPES[k].tier===i+1)}));
+PAGES.push({id:'boss',kind:'boss',name:'Giants of the tower',n:10,list:BOSSES.map(b=>b.id)});
+const inBook=(S,p,x)=>p.kind==='animal'?!!S.met[x]:p.kind==='dish'?!!S.made[x]:BOSSES.findIndex(b=>b.id===x)<S.bosses;
+const pageCount=(S,p)=>p.list.filter(x=>inBook(S,p,x)).length;
+const pageGift=p=>({coins:p.n?Math.round(PACE.build(p.n)*.6/100)*100:300,hearts:20+5*p.list.length});
+const pagesDue=S=>PAGES.filter(p=>!S.book[p.id]&&pageCount(S,p)===p.list.length);
+function claimPage(S,id){const p=PAGES.find(o=>o.id===id);if(!p||S.book[id]||pageCount(S,p)<p.list.length)return'';const g=pageGift(p);S.book[id]=1;S.coins+=g.coins;S.hearts+=g.hearts;say('page',{p,...g});return true}
 function awayPay(S,secs){ // slow earnings while the game is closed, for as long as it is closed
-  const s=secs;if(s<120||!S.animals.length)return null;
+  S.ride=null;const s=secs;if(s<120||!S.animals.length)return null;
   const coins=Math.round(S.rate*s*AWAY_RATE),got={};S.coins+=coins;
   S.rooms.forEach((r,i)=>{const j=ready(r)&&r.w.length&&jobAt(S,i);if(j){const f=ROOMS[j].makes,cap=capOf(S,f),n=Math.max(0,Math.min(cap-(S.food[f]||0),Math.floor(s/120)));if(n){S.food[f]=(S.food[f]||0)+n;got[f]=(got[f]||0)+n}}});
   for(const r of S.rooms)if(r.work)r.work.s=Math.min(r.work.s,Math.max(.1,r.work.s-s));if(S.cooking)S.cooking.s=Math.max(.1,S.cooking.s-s); // building and cooking carry on too
@@ -489,7 +564,63 @@ const QUIPS={
   glassfrog:["You can see what I had for lunch. It was good.", "I have nothing to hide. Really."],
   luckycat:["I waved at everyone today. Everyone.", "Found a coin. Then another. It just happens."],
   hermit:["I moved house this morning. Same address.", "Knock before you lift my roof."],
-  cat:["I pushed a cup off the table. It had to be done.", "I sat on the plans. They are my plans now."]
+  cat:["I pushed a cup off the table. It had to be done.", "I sat on the plans. They are my plans now."],
+  badger:["My tunnel has a hallway now. And a guest room.", "I do not hold grudges. I bury them."],
+  shrew:["I ate my weight in seeds. It took nine minutes.", "This is not a pinecone. This is my coat."],
+  flyingsquirrel:["Stairs are for animals without a plan.", "I jumped off the roof again. For work."],
+  redpanda:["I stand up tall when I am scared. It is very scary.", "I was a panda before it was popular."],
+  partridge:["I yelled good morning at everyone. Twice.", "I walk everywhere. Yes, I have wings. No, I do not want to talk about it."],
+  myna:["I do a perfect doorbell. Nobody trusts the door anymore.", "I can do your voice. You will not like it."],
+  pangolin:["I rolled into a ball at the meeting. It went better after that.", "My coat is all buttons."],
+  muntjac:["I bark, but I am a deer. Please do not make it weird.", "Someone stepped on a twig in 2019. I still think about it."],
+  bamboorat:["I chewed one table leg. The table is shorter now, that is all.", "Bamboo for lunch. Bamboo for the lunchbox, too."],
+  civet:["I only come out at night. The rent is cheaper.", "People ask about my coffee. I change the subject."],
+  oilbird:["I click in the dark to find the fridge.", "I live in a cave, but a nice one."],
+  cavegecko:["I have been on the ceiling this whole time.", "I licked my own eye today. No big deal."],
+  crystalbat:["I sparkle. It is not a choice.", "My echo has a better voice than I do."],
+  glowbeetle:["I am my own night light.", "I tried to turn off my light. It is my back."],
+  cloudfinch:["I flew through a cloud. It was mostly wet.", "My nest has a view of another nest."],
+  bullfrog:["I have one song. It is one note. It is a hit.", "I skipped leg day once. Never again."],
+  mudskipper:["I am a fish who walks. Ask me anything.", "Bath time is mud time."],
+  heron:["I stood on one leg all day. The other one had a day off.", "I am not staring. I am fishing."],
+  catfish:["I am not a cat. Stop throwing yarn.", "My whiskers say it will rain. My whiskers are under water."],
+  flyingfish:["I left the water for one second and missed everything.", "I have been called a show-off by a regular fish."],
+  seaurchin:["Free hugs. Nobody? Okay.", "I am all points and no arguments."],
+  combjelly:["I bring my own disco.", "I do not have a brain, and I still got the job."],
+  morayeel:["I only wanted to say hello from my hole. Everyone screamed.", "My mouth is always open. It is how I breathe. Relax."],
+  barreleye:["My head is see-through. I still lost my glasses.", "I look up a lot. It is a lifestyle."],
+  vampiresquid:["I am neither a vampire nor a squid. I kept the name for parties.", "The cape is attached."],
+  pinemarten:["I took the tree instead of the stairs.", "I hid a snack for winter. I found it by lunch."],
+  wolverine:["I moved the sofa by myself. Nobody asked me to.", "I am small, but my opinions are not."],
+  capercaillie:["I practiced my big walk all morning.", "My tail opens like a fan. I am my own biggest fan."],
+  lynx:["My ears have hats.", "I heard you open the snacks from two floors away."],
+  lemming:["The cliff story is not true. Please stop asking.", "I follow the crowd. Today the crowd went to lunch."],
+  snowshoehare:["I wore the white coat too early. It is still fall.", "My feet are the shoes."],
+  emperorpenguin:["I have been holding this egg since Tuesday. It is a potato.", "Bow if you like. I cannot bend."],
+  walruspup:["My teeth came in! Both of them!", "I took a nap on somebody. They were very comfy."],
+  weddellseal:["I am not lazy. I am streamlined.", "I woke up, rolled over, and called it exercise."],
+  krill:["I am very small, but there are a lot of us.", "Whales make me nervous. No reason."],
+  narwhal:["Yes, it is real. Yes, you may touch it once.", "I popped every balloon at the party. I am so sorry."],
+  arcticfox:["I dove head first into the snow. The snow was a pillow.", "You did not see me. That is the coat working."],
+  snowpetrel:["I am the same color as my house. I keep losing it.", "Cold? I had not noticed."],
+  pika:["I collected flowers all day. It is hay now. I love it.", "I squeaked at a mountain. It squeaked back."],
+  ibex:["I ate lunch on the side of the building.", "There is no wall. There is only a steep floor."],
+  alpinechough:["I found the highest spot in the tower. It is mine.", "I followed a hiker for three hours. Good sandwiches."],
+  snowleopard:["I use my tail as a scarf. And a pillow. And a friend.", "I was behind you the whole time. Nice hat."],
+  yak:["I had one haircut in my life. I did not care for it.", "I am mostly blanket."],
+  condor:["I have not flapped since breakfast.", "From up here you all look like snacks. I mean friends."],
+  cloudmanta:["I am looking for the sea. Somebody left it down there.", "I flew past the window. You waved. That was nice."],
+  roadrunner:["I was early. I am always early. Hurry up.", "Beep? Who says beep? I have never said beep."],
+  warthog:["I think I look great.", "I walk backward into my room. It is safer that way."],
+  jackal:["I laughed at my own joke for an hour. It was that good.", "I share my food. After I am done."],
+  komodo:["I am technically a dragon. It is in the name.", "I smell with my tongue. This is how I know about your lunch."],
+  gilamonster:["Monster is my last name. Gila is fine.", "I eat five times a year. Today is the day."],
+  honeybadger:["I was told not to. I did.", "The bees and I have an understanding. They sting me, and I eat."],
+  magmatoad:["I sat on the bread. It is toast now.", "Is anyone else warm? No? Just me?"],
+  embersalamander:["I nap in the oven. Check before you preheat.", "I sneezed and lit the candles. You are welcome."],
+  ashpanther:["I left paw prints on everything. It is my brand.", "I am very hard to see and very easy to smell."],
+  vulture:["Are you going to finish that?", "I am not circling you. I am circling near you."],
+  giraffe:["I read the upstairs neighbor’s newspaper.", "I need the ceiling to be a little higher. Everywhere."]
 };
 // everything this animal might say right now: [things it wants or notices], [things it would say any day]
 function thoughts(S,a){
@@ -520,9 +651,89 @@ function thoughts(S,a){
 }
 function think(S,a){const[w,y]=thoughts(S,a);return pick(w.length&&(!y.length||Math.random()<.45)?w:y)}
 
+// ---------- PawBook: what the tower is posting about ----------
+const FEED_MAX=40;
+const BOSS_POSTS={
+  eagle:['I can see your house from here. It needs a new roof.','Somebody saluted me in the lift. I liked it.'],
+  redbeaver:['Who built this staircase? I have notes. I have so many notes.','Hard hats are not a fashion choice. They are also a fashion choice.'],
+  giantpanda:['Fell off the sofa. Stayed on the floor. It is nice down here.','Day 9 of eating bamboo. Going well.'],
+  gator:['Smiled at a guest. They left very quickly. Was it something I said?','I am not lurking. This is how I relax.'],
+  alleyraccoon:['Found a perfectly good sandwich. Do not ask where.','One of you threw out a lamp. It is my lamp now.'],
+  queenbee:['Bow. Or do not. But I will remember.','My schedule is full until spring. Buzz off, with love.'],
+  octopus:['Knitted eight mittens. Finally, one full set.','I hugged the whole third floor at once.'],
+  wolfalpha:['Full moon tonight. Rehearsal at nine. Bring your own howl.','I am the leader of the pack. The pack is me and a very brave snail.'],
+  polarbear:['Turned the heating off. You are all welcome.','Someone wrote my name on a snowball. I have kept it in the freezer.'],
+  lion:['I napped for 19 hours. A personal worst.','Do not turn your back on me. I will only follow you to the kitchen.'],
+  ironram:['The door said push. So I did. I will pay for the door.','Head feels great. Wall does not.'],
+};
+const REVIEWS=['Would hop in again.','Came for the snack, stayed for the lift music.','Nobody tried to sell me anything. Suspicious, but nice.','The staff has fur. I respect that.','I got lost and it was the best part.','One star off, because I had to leave.','My kids will not stop talking about it.','I licked the wall. Nobody minded.','Very clean. I left some mud to help.','I cried a little. In a good way.'];
+const REPLIES=['Same.','This made my day.','Is there pie?','So proud of you.','Who is posting this late?','I have so many questions.','Delete this.','Can confirm, I was the wall.','Ha!','Tell me more at lunch.','I read this out loud to everyone.','First!','You are my favorite.','Wait, we have a lift?'];
+const animalBy=a=>({a:a.id,n:a.name,sp:a.sp}),anyone=(S,not)=>{const L=S.animals.filter(a=>!not.includes(a.id));return L.length?pick(L):null};
+// the everyday ones. {me} is their room, {job} what they do, {mate} a roommate, {near} somebody else in the tower, {boss} a boss who moved in
+const CHAT={
+  work:['Day 3 in the {me}. I have become part of the {me}.','My job interview was one question. The question was "can you start now?"','Employee of the month again. It is only me and a chair in there, but still.','If anyone asks, I was in the {me} all day.','I put "{me}" on my business card. I do not have a business card. I have a leaf.','Took my lunch break at 9. Took it again at 10.','A guest asked me for directions. We are both lost now.','I love my job. I love my job. The boss is standing behind me. I love my job.','Work is going great. Please ignore the smoke.','They gave me a name tag. It says "hello". So now everyone calls me Hello.'],
+  misfit:['They put me in the {me}. I wanted the {dream}. I am being very brave about it.','Day 40 in the {me}. Still practicing for the {dream} in the mirror.','Does anyone want to trade? I have the {me}. I am looking for the {dream}. And maybe a sandwich.'],
+  mate:['{mate} snores in two languages.','{mate} labeled everything in our room. I am labeled "do not touch".','Me and {mate} are not talking. We are humming.','{mate} said "make yourself at home". So I ate {mate}’s cereal.'],
+  borrow:['Can anybody lend me some {food}? I will give it back. I will not give it back.','{near}, do you still have my ladder?','Whoever borrowed my good spoon: I know. The spoon told me.','Looking for a cup of sugar, an egg, and somebody to bake the cake.','Free to a good home: one sock. Slightly chewed.'],
+  tower:['Whoever keeps riding the lift for fun: it was me.','The {boss} sneezed and my picture fell off the wall.','Somebody upstairs is bowling. Or it is the {boss}. Either way, good score.','I pressed every button in the lift. Best day of my life.','To whoever sings in the stairwell: the second verse needs work.','I can see the clouds from my window. One of them looks like a pie.','The lift stopped between floors, so we made friends. We still meet on Tuesdays.'],
+  odd:['Does a bubble know when it is round enough?','I tried yoga. I am stuck. Please send {near}.','If I sit in the box, I own the box. That is the law.','I was going to clean my room, but then I found a very interesting stick.','Today I am going to be on time. Correction: tomorrow.','Is it still breakfast if you never stopped eating?','I waved at someone who was waving at somebody else. I live in the garden now.','My horoscope said "snack". It always says snack. I write it myself.'],
+};
+const RIDDLES=[['What do you call a bear with no job?','Asleep.'],['Why did the chicken take the lift?','To get to the other slide.'],['What has four legs and flies?','A picnic table. I have seen it.'],['What do you get if you cross a snail and a hedgehog?','A very slow hairbrush.'],['Why do bees hum?','They forgot the words.'],['What is orange and sounds like a parrot?','A carrot.'],['Why was the baker so tired?','He kneaded a break.'],['What do penguins wear on their heads?','Ice caps.'],['Where do sheep get a haircut?','At the baa-baa shop.'],['What did the lift say to the stairs?','I think I am coming down with something.']];
+const RIDDLE_RE=['I give up.','Is it me?','Please, not again.','Forty-two?','I know this one! No, I do not.'];
+const GIFTS=['Found {c} coins behind the oven. Leaving them here for you.','Rent is due, so here is {c} coins. Also a drawing of you.','I sold my first painting! Half is yours: {c} coins.','A guest tipped me {c} coins for doing nothing. You taught me that. Take it.'];
+function chat(S,at){
+  const a=pick(S.animals),i=roomOf(S,a.id),r=i>=0&&S.rooms[i],mate=r&&crew(S,i).find(o=>o!==a),near=anyone(S,[a.id,mate&&mate.id]),q=Math.random(),by=animalBy(a),plain=t=>t.replace(/^the /i,'');
+  if(q<.09){const c=Math.round((15+S.rate*12)/5)*5,p=post(S,by,pick(GIFTS).replace('{c}',c.toLocaleString('en-US')),at);p.gift=c;return p}
+  if(q<.2&&near){const[t,x]=pick(RIDDLES),p=post(S,by,t,at);p.re=[{...animalBy(near),t:pick(RIDDLE_RE)},{...by,t:x}];return p}
+  const can=['odd','borrow','tower'];if(r)can.push('work','work');if(r&&r.type!==a.dream)can.push('misfit');if(mate)can.push('mate','mate');
+  const boss=S.bosses&&bossAt(Math.floor(Math.random()*S.bosses)).name,L=CHAT[pick(can)].filter(t=>(near||!t.includes('{near}'))&&(boss||!t.includes('{boss}'))&&!(S.feed||[]).slice(0,20).some(p=>p.key===t));if(!L.length)return null;
+  const t=pick(L),p=post(S,by,t.replace(/\{(\w+)\}/g,(_,k)=>({me:r&&plain(roomName(r)),dream:ROOMS[a.dream].name,mate:mate&&mate.name,near:near&&near.name,boss,food:FOODS[pick([...known(S)])].toLowerCase()})[k]),at);return p;
+}
+function takeGift(S,id){const p=(S.feed||[]).find(o=>o.id===id);if(!p||!p.gift)return'';const c=p.gift;S.coins+=c;p.gift=0;return c}
+function post(S,by,text,at){
+  const p={id:S.id++,by,text,at:at||Date.now(),likes:1+Math.floor(Math.random()*(4+S.animals.length/2)),re:[]};
+  // anybody mentioned by name gets to answer
+  const named=S.animals.find(a=>a.id!==by.a&&text.includes(a.name)&&a.name.length>2);
+  if(named)p.re.push({...animalBy(named),t:pick(['I can see this, you know.','We talked about this.','Hey! That is me!'])});
+  else if(Math.random()<.55){const o=anyone(S,[by.a]);if(o)p.re.push({...animalBy(o),t:pick(REPLIES)})}
+  if(p.re.length&&by.a&&Math.random()<.3)p.re.push({...by,t:pick(['Thank you!','No comment.','I stand by it.','You had to be there.'])});
+  S.feed=[p,...(S.feed||[])].sort((x,y)=>y.at-x.at).slice(0,FEED_MAX);S.unread=Math.min(FEED_MAX,(S.unread||0)+1);return p;
+}
+function smallTalk(S,at){ // a post about nothing much
+  if(!S.animals.length)return null;const q=Math.random(),rooms=S.rooms.filter(r=>ready(r)&&r.w.length);
+  if(q<.18&&S.bosses){const b=bossAt(Math.floor(Math.random()*S.bosses));return post(S,{boss:b.id,n:b.name},pick(BOSS_POSTS[b.id]),at)}
+  if(q<.36&&S.regulars.length&&rooms.length){const k=pick(S.regulars);return post(S,{kind:k,n:GUESTS[k].name},'Visited the '+roomName(pick(rooms)).replace(/^the /i,'')+'. '+pick(['★★★★★','★★★★★','★★★★'])+' '+pick(REVIEWS),at)}
+  if(q<.8){const p=chat(S,at);if(p)return p}
+  const recent=(S.feed||[]).slice(0,12).map(p=>p.text);for(let k=0;k<6;k++){const a=pick(S.animals),t=think(S,a);if(!recent.includes(t))return post(S,animalBy(a),t,at)}return null;
+}
+// news: somebody posts about what just happened
+function newsPost(S,e){
+  const a=e.a,crewOf=i=>{const c=crew(S,i);return c.length?animalBy(pick(c)):null},any=()=>{const o=anyone(S,[]);return o&&animalBy(o)};let by,t;
+  switch(e.type){
+    case'welcome':by=animalBy(a);t=pick(['First day! Where do I put my bag?','Hello everyone! I followed a smell and now I live here.','New home, new me. Same snacks.']);break;
+    case'dream':by=animalBy(a);t='I GOT THE JOB! You are looking at the newest member of the '+roomName(S.rooms[e.i]).replace(/^the /i,'')+' team.';break;
+    case'cooked':if(!e.first)return null;by=any();t=pick(['Today I tried '+low1(RECIPES[e.k].name)+'. I have forgotten all other food.','Has everybody tried the '+low1(RECIPES[e.k].name)+'? There is none left. Sorry.']);break;
+    case'built':by=any();t='The '+ROOMS[S.rooms[e.i].type].name+' is open! I was first in line. The line was me.';break;
+    case'up':by=crewOf(e.i);t=pick(['Our room got bigger. My desk did not.','Level '+S.rooms[e.i].lv+'! We have a second window now. It looks at the first window.']);break;
+    case'eagle':by=any();t='DO NOT PANIC but there is a '+bossAt(S.bosses).name+' on the roof.';break;
+    case'done':{const b=bossAt(e.n);by={boss:b.id,n:b.name};t='I came for lunch and I am never leaving. Hello, neighbors.';break}
+    case'home':by={a:a.id,n:a.name,sp:a.sp};t='My new family has a garden and a very slow dog. I miss you all. Come visit!';break;
+    case'ride':if(Math.random()<.6)return null;if(e.who==='critic')return post(S,{kind:e.kind,n:'Food Critic'},(e.note==='good'?'★★★★★ ':'★★★ ')+roomName(S.rooms[e.i])+'. '+(e.note==='good'?'The staff was born for this.':'The room was fine. The staff was guessing.'));by=e.rider?animalBy(e.rider):{kind:e.kind,n:GUESTS[e.kind].name};t=e.how==='spot'?'Smoothest lift ride of my life. I did not even spill my soup.':'I rode the lift! We stopped a little early, but so do I.';break;
+    case'soldout':if(Math.random()<.93)return null;by=any();t='Bad news, everyone. We are out of '+FOODS[e.f].toLowerCase()+'.';break;
+    case'gold':by=any();t='A golden guest shook my hand and now my hand is a bit shiny.';break;
+    case'named':by=animalBy(a);t='It is '+a.name+' now. Please update your books.';break;
+  }
+  return by?post(S,by,t):null;
+}
+const low1=t=>t.charAt(0).toLowerCase()+t.slice(1);
+// what you missed while the game was closed
+function catchUp(S,secs){const n=Math.min(6,Math.floor(secs/1200)),now=Date.now();for(let k=n;k>0;k--)smallTalk(S,now-secs*1000*(k-.5)/n)}
+function likePost(S,id){const p=(S.feed||[]).find(o=>o.id===id);if(!p||p.liked)return'';p.liked=1;p.likes++;love(S,1);return true}
+
 // ---------- saves from the first version still load ----------
 function upgradeSave(O){
-  if(O.v===3)return O;if(O.v===2){O.v=3;if(O.phase==='cook')O.meal={};return O}if(O.v!==1)return null;
+  if(O.v===2){O.v=3;if(O.phase==='cook')O.meal={}}
+  if(O.v===3){O.book=O.book||{};O.lift=O.lift||{lv:0,op:0,own:0};O.riderIn=O.riderIn??45;O.ride=O.ride||null;if(O.ride)O.ride.dir=0;return O}if(O.v!==1)return null;
   const map={piper:'oven',dex:'dig',chicken:'coop',beaver:'shop',hive:'hive',elephant:'garden',songbird:'stage',parrot:'copy'},rec={dex:'platter',chicken:'eggs',beaver:'twists',hive:'buns',elephant:'cake',songbird:'crackers',parrot:'tart'};
   const S=newGame();S.rooms[6]={};S.coins=O.coins;S.hearts=S.love=O.hearts;S.time=O.time;S.fed=O.fed;S.regulars=O.regulars||[];S.food.pie=Math.min(PIE_CAP,Math.floor(O.food));if(O.phase==='done'){S.bosses=1;S.loveAt=S.love;S.rooms.push(...lots())}
   const add=(w,i)=>{const a=born(S,w,1);S.animals.push(a);S.met[w]=1;if(rec[w])S.made[rec[w]]=1;if(i>=0){S.rooms[i]={type:map[w],lv:O.rooms[i].lv||1,w:[a.id],p:0,n:0};S.dreamt[a.id]=1}};
@@ -531,4 +742,43 @@ function upgradeSave(O){
   let paid=O.rooms.filter(r=>r.built&&!r.who).length-(O.rooms.some(r=>r.who==='piper')?0:1);if(paid>0)S.coins+=paid*100; // rooms that stood empty are paid back
   return S;
 }
-if(typeof module!=='undefined')module.exports={FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt,unlocked,newRoom,remodel,remodelCost,EARLY,couldBe,within,lacking,site,spent,goldTap,PACE,NAME_MAX,QUIPS,roomName,renameAnimal,renameRoom,thoughts,think,has,buildTime,upTime,cookTime};
+// ---------- save codes: a pasted code is not trusted until every part of it makes sense ----------
+function checkSave(O){
+  try{
+    let S=JSON.parse(JSON.stringify(O));if(!S||typeof S!=='object')return null;S=upgradeSave(S);if(!S)return null;
+    const own=(T,k)=>typeof k==='string'&&Object.hasOwn(T,k),num=v=>typeof v==='number'&&isFinite(v),need=c=>{if(!c)throw 0},list=(v,max)=>need(Array.isArray(v)&&v.length<=max);
+    // free text is only allowed in names and posts, which are always shown as plain text
+    const walk=(v,k)=>{if(typeof v==='string')need(k==='text'||k==='name'||k==='n'||k==='t'?v.length<=200:/^[\w -]{0,40}$/.test(v));else if(typeof v==='number')need(isFinite(v));else if(v&&typeof v==='object')for(const q of Object.keys(v)){need(/^[\w]{1,30}$/.test(q)&&q!=='__proto__');walk(v[q],q)}};walk(S,'');
+    for(const k of['coins','hearts','love','time','bosses','loveAt','guestIn','visitIn','nextIn','id','fed','cooked'])need(num(S[k]));need(S.coins>=0&&S.hearts>=0&&S.id>0&&Number.isInteger(S.bosses)&&S.bosses>=0&&S.bosses<=500);
+    for(const k of['food','dishes','made','met','bossPet','dreamt','spots','decor','wear'])need(S[k]&&typeof S[k]==='object'&&!Array.isArray(S[k]));
+    for(const[k,T]of[['food',FOODS],['dishes',RECIPES],['made',RECIPES],['met',SPECIES],['decor',DECOR]])for(const q in S[k])need((k==='food'&&q==='pie'||own(T,q))&&num(S[k][q])&&S[k][q]>=0);
+    const fine=a=>{need(a&&num(a.id)&&own(SPECIES,a.sp)&&own(ROOMS,a.dream)&&own(TRAITS,a.trait)&&num(a.energy)&&typeof a.name==='string'&&a.sk);for(const k in SKILLS)need(num(a.sk[k]));a.name=tidy(a.name)||SPECIES[a.sp][0]};
+    list(S.animals,2000);S.animals.forEach(fine);const ids=new Set(S.animals.map(a=>a.id));need(ids.size===S.animals.length);
+    list(S.rooms,5000);need(S.rooms.length===8*(S.bosses+1));const placed=new Set();
+    for(const o of S.rooms){need(o&&typeof o==='object');if(!o.type)continue;need(own(ROOMS,o.type)&&Number.isInteger(o.lv)&&o.lv>0&&o.lv<=20&&num(o.p)&&num(o.n));list(o.w,10);for(const id of o.w){need(ids.has(id)&&!placed.has(id));placed.add(id)}if(o.name!=null)o.name=tidy(o.name)}
+    need(['play','cook','eagle','feast'].includes(S.phase)&&(S.phase!=='cook'||S.meal&&typeof S.meal==='object')&&(S.phase!=='feast'||num(S.feast)));
+    need(S.placing==null||ids.has(S.placing));list(S.regulars,500);S.regulars.forEach(k=>need(own(GUESTS,k)));
+    list(S.gate,50);for(const g of S.gate){need(g&&num(g.id)&&num(g.t)&&(g.a?1:own(GUESTS,g.kind))&&(g.want==null||own(RECIPES,g.want)));if(g.a)fine(g.a)}
+    list(S.coming,50);for(const c of S.coming)need(own(SPECIES,c.sp)&&num(c.s)&&(c.k==null||own(RECIPES,c.k)));need(!S.cooking||own(RECIPES,S.cooking.k)&&num(S.cooking.s)&&num(S.cooking.of));
+    S.ride=null;need(num(S.riderIn)&&S.lift&&Number.isInteger(S.lift.lv)&&LIFT.v[S.lift.lv]);need(S.book&&typeof S.book==='object');for(const q in S.book)need(PAGES.some(p=>p.id===q));
+    S.visitors=[];S.drops=[]; // passers-by and loose coins do not travel
+    if(S.feed!=null){list(S.feed,FEED_MAX);const who=b=>need(b&&typeof b.n==='string'&&(b.boss?BOSSES.some(q=>q.id===b.boss):b.kind?own(GUESTS,b.kind):own(SPECIES,b.sp)));for(const q of S.feed){need(num(q.id)&&num(q.at)&&num(q.likes)&&typeof q.text==='string');who(q.by);list(q.re,5);q.re.forEach(w=>{who(w);need(typeof w.t==='string')})}}
+    S.unread=num(S.unread)?S.unread:0;
+    const T=JSON.parse(JSON.stringify(S)),held=event.length;for(let k=0;k<40;k++)tick(T,.05);event.length=held; // and it has to run
+    return S;
+  }catch(e){return null}
+}
+const sum=t=>{let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return(h>>>0).toString(36)};
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const CODE_MAX=6e6;
+async function squash(u,Kind,how){const rd=new Blob([u]).stream().pipeThrough(new Kind(how)).getReader(),L=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;n+=value.length;if(n>CODE_MAX){rd.cancel();throw 0}L.push(value)}const o=new Uint8Array(n);let i=0;for(const c of L){o.set(c,i);i+=c.length}return o}
+// RT1z = squeezed, RT1p = plain, for browsers that cannot squeeze
+async function packSave(S,at){const u=new TextEncoder().encode(JSON.stringify({S:{...S,visitors:[],drops:[],ride:null},at}));let k='p',o=u;if(typeof CompressionStream!=='undefined')try{o=await squash(u,CompressionStream,'deflate-raw');k='z'}catch(e){}const t=b64(o);return'RT1'+k+'.'+sum(t)+'.'+t}
+async function openSave(code,now){
+  const t=String(code).replace(/\s+/g,''),m=/^RT1([zp])\.([0-9a-z]+)\.([A-Za-z0-9+/=]+)$/.exec(t);if(!t)return'Paste a save code first.';if(!m)return/^RT\d/.test(t)?'That code is cut off or changed. Copy it again, all of it.':'That is not a Rescue Tycoon save code.';
+  if(m[3].length>CODE_MAX||sum(m[3])!==m[2])return'Part of that code is missing. Copy it again, all of it.';
+  try{let u=unb64(m[3]);if(m[1]==='z'){if(typeof DecompressionStream==='undefined')return'This browser is too old to read that code. Update it and try again.';u=await squash(u,DecompressionStream,'deflate-raw')}const d=JSON.parse(new TextDecoder().decode(u)),S=checkSave(d.S);if(S&&isFinite(d.at)&&d.at>0)return{S,at:Math.min(d.at,now)}}catch(e){}
+  return'That code does not hold a tower this game can read.';
+}
+if(typeof module!=='undefined')module.exports={LIKES,KEEP,LIFT,floorH,newRide,liftTick,board,noRide,deliver,liftUp,hireOperator,PAGES,inBook,pageCount,pageGift,pagesDue,claimPage,takeGift,CHAT,RIDDLES,checkSave,packSave,openSave,sum,FOODS,ROOMS,TYPES,SPECIES,TRAITS,SKILLS,RECIPES,BOOK,GUESTS,DECOR,WEAR_COST,BOSSES,newGame,tick,feed,assign,rest,exchange,rehome,build,upgrade,swap,pet,petBoss,hurry,grab,cook,stir,setOut,startMeal,buyDecor,wear,missing,canLearn,known,unbuilt,buildCost,upCost,jobAt,bonuses,speed,fit,born,crew,inSpot,addDish,awayPay,goal,event,slotOf,ready,openSpot,upgradeSave,orderLeft,byId,roomOf,capOf,perk,bossOrder,mealPies,dishCycles,heartsNeeded,heartsHere,placeName,bossAt,unlocked,newRoom,remodel,remodelCost,EARLY,couldBe,within,lacking,site,spent,goldTap,PACE,post,smallTalk,newsPost,catchUp,likePost,BOSS_POSTS,FEED_MAX,NAME_MAX,QUIPS,roomName,renameAnimal,renameRoom,thoughts,think,has,buildTime,upTime,cookTime};
