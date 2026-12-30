@@ -167,15 +167,15 @@ const love=(S,n)=>{S.hearts+=n;S.love+=n}; // hearts can be spent; love only gro
 // ---------- one animal ----------
 // the harder the dish that brings an animal, the better it works. These are the fewest stars it can have:
 // [in what its kind is best at, in its dream job, in everything else], for dishes of 1 to 4 stars
-const FEWEST=[,[3,3,1],[4,3,1],[4,4,2],[5,5,3]],GRADE=['','','','Skilled worker','Expert worker'];
+const FEWEST=[,[3,3,1],[3,3,1],[4,4,2],[5,5,3]],LUCKY=[,.08,.2] /* how often a common animal has a 4 */,GRADE=['','','','Skilled worker','Expert worker'];
 const GRADES={};for(const k in RECIPES)for(const s of RECIPES[k].loves)GRADES[s]=RECIPES[k].tier;
 const gradeOf=sp=>GRADES[sp]||1;
 function atLeast(a){const[b,d,o]=FEWEST[gradeOf(a.sp)],best=ROOMS[SPECIES[a.sp][1]].skill,dream=ROOMS[a.dream].skill;for(const k in SKILLS)a.sk[k]=Math.max(a.sk[k]||1,k===best?b:0,k===dream?d:0,o);return a}
 function born(S,sp,first){
-  const[name,job,rar]=SPECIES[sp],best=ROOMS[job].skill,sk={};
+  const[name,job]=SPECIES[sp],t=gradeOf(sp),best=ROOMS[job].skill,sk={};
   for(const k in SKILLS)sk[k]=1+Math.floor(Math.random()*3);           // 1-3 stars in everything...
-  sk[best]=Math.min(5,3+Math.floor(Math.random()*2)+(rar>2?1:0));       // ...3-5 in what this species is good at
-  const other=pick(Object.keys(SKILLS).filter(k=>k!==best));sk[other]=Math.max(sk[other],2+Math.floor(Math.random()*3)); // ...and one surprise
+  sk[best]=t>2?4+Math.floor(Math.random()*2):Math.random()<LUCKY[t]?4:3; // ...more in what this species is good at
+  const other=pick(Object.keys(SKILLS).filter(k=>k!==best));sk[other]=Math.max(sk[other],2+Math.floor(Math.random()*(t>2?3:2))); // ...and one surprise
   const later=TYPES.filter(t=>ROOMS[t].from&&ROOMS[t].from<=S.bosses),dream=first||Math.random()<.6?job:pick(later.length&&Math.random()<.7?later:unlocked(S)); // the later rooms need dreamers too
   const used=S.animals.map(a=>a.name);
   return atLeast({id:S.id++,sp,name:first?name:pick(NICK.filter(n=>!used.includes(n)).concat(used.length>30?[name]:[])),sk,dream,trait:pick(Object.keys(TRAITS)),energy:100});
@@ -784,7 +784,7 @@ function likePost(S,id){const p=(S.feed||[]).find(o=>o.id===id);if(!p||p.liked)r
 // ---------- saves from the first version still load ----------
 function upgradeSave(O){
   if(O.v===2){O.v=3;if(O.phase==='cook')O.meal={}}
-  if(O.v===3){for(const a of[...(O.animals||[]),...(O.gate||[]).map(g=>g&&g.a)])if(a&&a.sk&&Object.hasOwn(SPECIES,a.sp)&&Object.hasOwn(ROOMS,a.dream))atLeast(a); // rare animals from before they were good workers
+  if(O.v===3){for(const a of[...(O.animals||[]),...(O.gate||[]).map(g=>g&&g.a),O.ride&&O.ride.a])if(a&&a.sk&&Object.hasOwn(SPECIES,a.sp)&&Object.hasOwn(ROOMS,a.dream))atLeast(a); // rare animals from before they were good workers
     O.book=O.book||{};O.lift=O.lift||{lv:0,op:0,own:0};O.riderIn=O.riderIn??45;O.ride=O.ride||null;if(O.ride)O.ride.dir=0;const g=O.guide;O.guide=g&&Number.isInteger(g.n)&&g.n>=0&&g.seen&&typeof g.seen==='object'&&!Array.isArray(g.seen)?g:{n:0,seen:{},off:O.animals&&O.animals.length?1:0};return O}if(O.v!==1)return null;
   const map={piper:'oven',dex:'dig',chicken:'coop',beaver:'shop',hive:'hive',elephant:'garden',songbird:'stage',parrot:'copy'},rec={dex:'platter',chicken:'eggs',beaver:'twists',hive:'buns',elephant:'cake',songbird:'crackers',parrot:'tart'};
   const S=newGame();S.rooms[6]={};S.coins=O.coins;S.hearts=S.love=O.hearts;S.time=O.time;S.fed=O.fed;S.regulars=O.regulars||[];S.food.pie=Math.min(PIE_CAP,Math.floor(O.food));if(O.phase==='done'){S.bosses=1;S.loveAt=S.love;S.rooms.push(...lots())}

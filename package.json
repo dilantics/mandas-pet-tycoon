@@ -1,6 +1,6 @@
 {
   "name": "mandas-pet-tycoon",
   "private": true,
-  "version": "0.7.4",
+  "version": "0.7.5",
   "scripts": { "test": "node --test tests/rules.test.js" }
 }

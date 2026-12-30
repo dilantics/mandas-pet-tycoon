@@ -158,6 +158,9 @@ test('animals from harder dishes are better workers, and old saves catch up with
   for(const k of R.BOOK)for(const sp of R.RECIPES[k].loves)for(let n=0;n<40;n++){const a=R.born(S,sp),t=R.RECIPES[k].tier,best=a.sk[R.ROOMS[R.SPECIES[sp][1]].skill],dream=a.sk[R.ROOMS[a.dream].skill],L=Object.values(a.sk);
     assert.ok(L.every(v=>v>=1&&v<=5));if(t>2)assert.ok(best>=4&&dream>=4,sp);if(t>3)assert.ok(best===5&&dream===5&&Math.min(...L)>=3,sp);(avg[t]=avg[t]||[]).push(R.fit(a,a.dream))}
   const m=[1,2,3,4].map(t=>avg[t].reduce((a,b)=>a+b)/avg[t].length);assert.ok(m[0]<m[1]&&m[1]<m[2]&&m[2]<m[3],m.join());
+  const four=t=>{let n=0,all=0;for(const k of R.BOOK)if(R.RECIPES[k].tier===t)for(const sp of R.RECIPES[k].loves)for(let q=0;q<60;q++){const m=Math.max(...Object.values(R.born(S,sp).sk));assert.ok(t>2||m<5);all++;if(m>3)n++}return n/all};
+  assert.ok(four(1)<.13);assert.ok(four(2)>.12&&four(2)<.28);assert.equal(four(3),1);
+  {const K=R.newGame(),f=R.born(K,'fox');for(const k in f.sk)f.sk[k]=4;K.animals=[f];assert.ok(Object.values(R.upgradeSave(JSON.parse(JSON.stringify(K))).animals[0].sk).every(v=>v===4))} // the ones you have keep every star
   const O=R.newGame(),a=R.born(O,'gorilla');for(const k in a.sk)a.sk[k]=1;a.sk.cook=5;O.animals=[a];const g=R.born(O,'orca');for(const k in g.sk)g.sk[k]=1;O.gate=[{id:99,a:g,t:0}];
   const U=R.upgradeSave(JSON.parse(JSON.stringify(O)));assert.ok(U.animals[0].sk.build>=4&&U.animals[0].sk.cook===5&&U.animals[0].sk[R.ROOMS[a.dream].skill]>=4);assert.equal(U.gate[0].a.sk.show,5);
   assert.deepEqual(R.upgradeSave(JSON.parse(JSON.stringify(U))),U);
