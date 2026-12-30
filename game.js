@@ -83,10 +83,11 @@ const jobOf=a=>{const i=roomOf(S,a.id);return i<0?'Resting in the meadow':'Works
 const who1=a=>esc(a.name)+(a.name===SPECIES[a.sp][0]?'':' <em>'+SPECIES[a.sp][0]+'</em>');
 // how good somebody would be here, in the same stars their skills use
 const suits=(a,t)=>stars(a.sk[ROOMS[t].skill])+(a.dream===t?' <b class="dj">Dream job</b>':'');
+const grade=sp=>GRADE[gradeOf(sp)]?`<small class="tag">${GRADE[gradeOf(sp)]}</small>`:'';
 function gateView(){
   let h='';
   h=S.gate.map(g=>{
-    if(g.a){const a=g.a,first=!S.animals.length;return`<div class="row">${face(a.sp)}<div class="t">${who1(a)}<small>Dreams of the ${ROOMS[a.dream].name}. ${TRAITS[a.trait][0]}.</small><small class="hum">“${esc(waitLine(S,a))}”</small></div>${btn(first?'Feed 2'+PIE:'Welcome!','feed',!first||S.food.pie>=2,'',g.id)}</div>`}
+    if(g.a){const a=g.a,first=!S.animals.length;return`<div class="row">${face(a.sp)}<div class="t">${who1(a)}${grade(a.sp)}<small>Dreams of the ${ROOMS[a.dream].name}. ${TRAITS[a.trait][0]}.</small><small class="hum">“${esc(waitLine(S,a))}”</small></div>${btn(first?'Feed 2'+PIE:'Welcome!','feed',!first||S.food.pie>=2,'',g.id)}</div>`}
     const G=GUESTS[g.kind];if(g.want){const have=S.dishes[g.want]>0;return`<div class="row">${face('',g.kind)}<div class="t">${G.name}<small>Craving ${low(RECIPES[g.want].name)}</small></div>${have?btn('Serve it','feed',true,'',g.id):btn((S.cooking&&S.cooking.k===g.want?'Cooking':'Not cooked yet')+' ›','recipe',true,'alt',g.want)}</div>`}
     return`<div class="row">${face('',g.kind)}<div class="t">${G.name}<small>${g.t>40?'Napping until there is food':'Hungry, will visit again'}</small></div>${btn('Feed '+G.eat+PIE,'feed',S.food.pie>=G.eat,'',g.id)}</div>`}).join('');
   return h||'<p class="sub">Nobody is waiting right now. Tap a room to look after it, or drag the picture to climb the tower.</p>';
@@ -98,9 +99,10 @@ const boss4=k=>S.phase==='eagle'&&(bossOrder(S)[k]||0)>(S.dishes[k]||0);
 const wanted=k=>boss4(k)||cravers(k).length>0&&!(S.dishes[k]>0);
 const cookingRow=()=>S.cooking?`<div class="row"><div class="t">${RECIPES[S.cooking.k].name}<small><span data-time="cook"></span> left</small><div class="bar gold"><i data-live="cook"></i></div></div>${btn('Stir!','stir',!spent(S.cooking))}</div>`:'';
 const forWhom=k=>[...(boss4(k)?['the '+bossAt(S.bosses).name]:[]),...cravers(k).map(g=>GUESTS[g.kind].name)];
+const brings=k=>['','a new animal','a new animal','a skilled worker','an expert worker'][RECIPES[k].tier];
 function recipeRow(k){
   const R=RECIPES[k],ok=!missing(S,k).length,w=wanted(k);
-  return`<div class="row slim"><button class="t tapr" data-act="recipe" data-arg="${k}" aria-label="${R.name}, open recipe">${R.name} ${stars(R.tier,4)}${w?`<small class="tag">For ${list(forWhom(k))}</small>`:S.made[k]?'':'<small class="tag">New! Attracts a new animal</small>'}<small class="need">${Object.keys(R.need).map(f=>`<span class="${(S.food[f]||0)<R.need[f]?'no':''}">${food(f,Math.min(S.food[f]||0,99)+'/'+R.need[f])}</span>`).join('')}${Object.keys(R.dish||{}).map(d=>`<span class="${S.dishes[d]>0?'':'no'}">+ ${low(RECIPES[d].name)}</span>`).join('')}</small></button>${btn('Cook','cook',ok&&!S.cooking,'',k)}</div>`;
+  return`<div class="row slim"><button class="t tapr" data-act="recipe" data-arg="${k}" aria-label="${R.name}, open recipe">${R.name} ${stars(R.tier,4)}${w?`<small class="tag">For ${list(forWhom(k))}</small>`:S.made[k]?'':`<small class="tag">New! Attracts ${brings(k)}</small>`}<small class="need">${Object.keys(R.need).map(f=>`<span class="${(S.food[f]||0)<R.need[f]?'no':''}">${food(f,Math.min(S.food[f]||0,99)+'/'+R.need[f])}</span>`).join('')}${Object.keys(R.dish||{}).map(d=>`<span class="${S.dishes[d]>0?'':'no'}">+ ${low(RECIPES[d].name)}</span>`).join('')}</small></button>${btn('Cook','cook',ok&&!S.cooking,'',k)}</div>`;
 }
 const serveRow=k=>`<div class="row slim"><div class="t">${RECIPES[k].name}${S.dishes[k]>1?' × '+S.dishes[k]:''}${S.phase==='eagle'&&bossOrder(S)[k]?`<small>The ${bossAt(S.bosses).name} ordered this</small>`:cravers(k).length?`<small>${GUESTS[cravers(k)[0].kind].name} at the gate wants this</small>`:S.coming.some(c=>c.k===k)?'<small>Somebody is on the way</small>':''}</div>${btn('Set out','setout',true,'alt',k)}</div>`;
 // long lists start short. The most useful rows come first, and the rest are one tap away
@@ -128,7 +130,7 @@ function recipeView(k){
     return i<0?`<div class="row slim">${t}</div>`:`<button class="row slim tapr" data-act="toroom" data-arg="${i}">${t}</button>`}).join('')+
     Object.keys(R.dish||{}).map(d=>`<button class="row slim tapr" data-act="recipe" data-arg="${d}"><span class="t">${RECIPES[d].name}<small>Another dish. Tap for its recipe</small></span><b class="${S.dishes[d]>0?'good':'no'}">${Math.min(S.dishes[d]||0,R.dish[d])}/${R.dish[d]}</b></button>`).join('');
   return`<div class="head"><div class="t"><h2>${R.name}</h2><span class="sub">${stars(R.tier,4)} Takes ${roughly(cookTime(S,k))}</span></div><button class="x" data-act="close">Back</button></div>
-  ${who.length?`<p class="tag">For ${list(who)}</p>`:S.made[k]?'':'<p class="tag">New! Attracts a new animal</p>'}
+  ${who.length?`<p class="tag">For ${list(who)}</p>`:S.made[k]?'':`<p class="tag">New! Attracts ${brings(k)}</p>`}
   ${lack?`<p class="no">${esc(lack)}</p>`:''}${cookingRow()}
   <div class="btns">${g&&have?btn('Serve '+GUESTS[g.kind].name,'feed',true,'',g.id):''}${S.cooking&&S.cooking.k===k?'':btn('Cook','cook',!lack&&!S.cooking&&!missing(S,k).length,g&&have?'alt':'',k)}${have?btn('Set out','setout',true,'alt',k):''}</div>${needs}`;
 }
@@ -158,7 +160,7 @@ function animalsView(){
 }
 function animalView(a){
   const i=roomOf(S,a.id);
-  return`<div class="head">${face(a.sp)}<div class="t"><h2>${esc(a.name)} ${pen('animal',a.id)}</h2><span class="sub">${a.name===SPECIES[a.sp][0]?'':SPECIES[a.sp][0]+'. '}${esc(jobOf(a))}</span></div>${closeB}</div>
+  return`<div class="head">${face(a.sp)}<div class="t"><h2>${esc(a.name)} ${pen('animal',a.id)}</h2><span class="sub">${a.name===SPECIES[a.sp][0]?'':SPECIES[a.sp][0]+'. '}${esc(jobOf(a))}</span>${grade(a.sp)}</div>${closeB}</div>
   <p class="say">“${esc(mind(a))}”</p>
   <p>Dream job: <b class="gold">${ROOMS[a.dream].name}</b>, 50% faster there. ${TRAITS[a.trait][0]}: ${low(TRAITS[a.trait][1])}</p>
   <div class="skills">${Object.keys(SKILLS).map(k=>`<span>${SKILLS[k]} ${stars(a.sk[k])}</span>`).join('')}</div>

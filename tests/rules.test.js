@@ -153,3 +153,12 @@ test('animals at the gate have different lines, and everybody keeps their own',(
   assert.equal(seen.size,R.WAITING.length);
   const p=R.born(S,'piper'),N=R.newGame(),d=R.born(N,'dex');for(let id=1;id<30;id++){p.id=d.id=id;assert.equal(R.waitLine(S,p),'lalala, i’m unemployed');assert.equal(R.waitLine(N,d),'lalala, i’m unemployed')}
 });
+test('animals from harder dishes are better workers, and old saves catch up without losing anything',()=>{
+  const S=tower(10),avg={};
+  for(const k of R.BOOK)for(const sp of R.RECIPES[k].loves)for(let n=0;n<40;n++){const a=R.born(S,sp),t=R.RECIPES[k].tier,best=a.sk[R.ROOMS[R.SPECIES[sp][1]].skill],dream=a.sk[R.ROOMS[a.dream].skill],L=Object.values(a.sk);
+    assert.ok(L.every(v=>v>=1&&v<=5));if(t>2)assert.ok(best>=4&&dream>=4,sp);if(t>3)assert.ok(best===5&&dream===5&&Math.min(...L)>=3,sp);(avg[t]=avg[t]||[]).push(R.fit(a,a.dream))}
+  const m=[1,2,3,4].map(t=>avg[t].reduce((a,b)=>a+b)/avg[t].length);assert.ok(m[0]<m[1]&&m[1]<m[2]&&m[2]<m[3],m.join());
+  const O=R.newGame(),a=R.born(O,'gorilla');for(const k in a.sk)a.sk[k]=1;a.sk.cook=5;O.animals=[a];const g=R.born(O,'orca');for(const k in g.sk)g.sk[k]=1;O.gate=[{id:99,a:g,t:0}];
+  const U=R.upgradeSave(JSON.parse(JSON.stringify(O)));assert.ok(U.animals[0].sk.build>=4&&U.animals[0].sk.cook===5&&U.animals[0].sk[R.ROOMS[a.dream].skill]>=4);assert.equal(U.gate[0].a.sk.show,5);
+  assert.deepEqual(R.upgradeSave(JSON.parse(JSON.stringify(U))),U);
+});
